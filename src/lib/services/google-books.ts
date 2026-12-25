@@ -2,6 +2,7 @@ import { BookInfo } from './open-library';
 
 interface GoogleBooksVolumeInfo {
   title: string;
+  subtitle?: string;
   authors?: string[];
   description?: string;
   imageLinks?: {
@@ -89,6 +90,7 @@ export async function searchGoogleBooks(
 
       return {
         title: volumeInfo.title,
+        subtitle: volumeInfo.subtitle,
         author: volumeInfo.authors?.[0] || 'Unknown Author',
         summary: volumeInfo.description,
         coverImageUrl: coverUrl,

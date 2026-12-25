@@ -25,11 +25,20 @@ jest.mock('@/lib/prisma', () => ({
 jest.mock('@/lib/services/book-api', () => ({
   searchBooks: jest.fn(),
   searchBookByISBN: jest.fn(),
-  enrichBook: jest.fn(),
+}));
+
+jest.mock('@/lib/services/book-metadata', () => ({
+  findBookMetadata: jest.fn(),
+}));
+
+jest.mock('@/lib/auth-guard', () => ({
+  requireAuth: jest.fn(),
 }));
 
 import { prisma } from '@/lib/prisma';
-import { searchBooks, searchBookByISBN, enrichBook } from '@/lib/services/book-api';
+import { searchBooks, searchBookByISBN } from '@/lib/services/book-api';
+import { findBookMetadata } from '@/lib/services/book-metadata';
+import { requireAuth } from '@/lib/auth-guard';
 import { GET as searchGET } from '@/app/api/books/search/route';
 import { POST as enrichPOST } from '@/app/api/books/enrich/route';
 
@@ -38,7 +47,7 @@ const bookFindMany = prisma.book.findMany as jest.Mock;
 const bookUpdate = prisma.book.update as jest.Mock;
 const mockSearchBooks = searchBooks as jest.Mock;
 const mockSearchBookByISBN = searchBookByISBN as jest.Mock;
-const mockEnrichBook = enrichBook as jest.Mock;
+const mockEnrichBook = findBookMetadata as jest.Mock;
 
 const getReq = (url: string): any => ({ url });
 const postReq = (body: unknown): any => ({ url: 'http://localhost/api/books/enrich', json: async () => body });
@@ -91,7 +100,16 @@ describe('GET /api/books/search', () => {
 describe('POST /api/books/enrich', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (requireAuth as jest.Mock).mockResolvedValue(null);
     mockEnrichBook.mockResolvedValue(null);
+  });
+
+  it('rejects signed-out callers before touching the database', async () => {
+    (requireAuth as jest.Mock).mockResolvedValue({ status: 401 });
+    const res = await enrichPOST(postReq({}));
+    expect(res.status).toBe(401);
+    expect(bookFindMany).not.toHaveBeenCalled();
+    expect(bookUpdate).not.toHaveBeenCalled();
   });
 
   it('enriches books missing cover/summary', async () => {

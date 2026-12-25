@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { enrichBook } from '@/lib/services/book-api';
+import { requireAuth } from '@/lib/auth-guard';
+import { findBookMetadata } from '@/lib/services/book-metadata';
 
 // POST /api/books/enrich
 // Enrich all books (or specific book) with cover images and summaries
 export async function POST(request: NextRequest) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const { bookId } = body;
@@ -21,6 +25,8 @@ export async function POST(request: NextRequest) {
               { summary: '' },
             ],
           },
+          // Newest first, so old entries that never match can't fill the batch.
+          orderBy: { createdAt: 'desc' },
           take: 50, // Process 50 at a time to avoid timeout
         });
 
@@ -39,8 +45,7 @@ export async function POST(request: NextRequest) {
       }
 
       try {
-        // Use the improved enrichment function that queries both APIs
-        const enrichmentData = await enrichBook(book.title, book.author);
+        const enrichmentData = await findBookMetadata(book);
 
         if (enrichmentData && (enrichmentData.summary || enrichmentData.coverImageUrl)) {
           // Only update fields that are currently missing
@@ -53,7 +58,11 @@ export async function POST(request: NextRequest) {
             updateData.summary = enrichmentData.summary;
           }
           // Prefill total page count when the API knows it and we don't
-          if (!book.totalPages && enrichmentData.totalPages) {
+          if (
+            !book.totalPages &&
+            enrichmentData.totalPages &&
+            (book.currentPage ?? 0) <= enrichmentData.totalPages
+          ) {
             updateData.totalPages = enrichmentData.totalPages;
           }
           if (enrichmentData.apiSource) {

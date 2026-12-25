@@ -1,5 +1,6 @@
 export interface BookInfo {
   title: string;
+  subtitle?: string;
   author: string;
   summary?: string;
   coverImageUrl?: string;

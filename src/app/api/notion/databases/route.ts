@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/auth-guard';
 import { getNotionDatabases } from '@/lib/services/notion';
 
 // GET /api/notion/databases
 // Uses NOTION_API_TOKEN from environment variables
 export async function GET(request: NextRequest) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const token = process.env.NOTION_API_TOKEN;
 

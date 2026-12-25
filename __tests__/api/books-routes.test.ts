@@ -25,12 +25,16 @@ jest.mock('@/lib/auth-guard', () => ({
 jest.mock('@/lib/services/book-api', () => ({
   searchBooks: jest.fn(),
   searchBookByISBN: jest.fn(),
-  enrichBook: jest.fn(),
+}));
+
+jest.mock('@/lib/services/book-metadata', () => ({
+  findBookMetadata: jest.fn(),
 }));
 
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth-guard';
-import { searchBooks, searchBookByISBN, enrichBook } from '@/lib/services/book-api';
+import { searchBooks, searchBookByISBN } from '@/lib/services/book-api';
+import { findBookMetadata } from '@/lib/services/book-metadata';
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
@@ -54,7 +58,7 @@ const mockPrisma = prisma as unknown as { $transaction: jest.Mock };
 const mockRequireAuth = requireAuth as jest.Mock;
 const mockSearchBooks = searchBooks as jest.Mock;
 const mockSearchByISBN = searchBookByISBN as jest.Mock;
-const mockEnrichBook = enrichBook as jest.Mock;
+const mockFindMetadata = findBookMetadata as jest.Mock;
 
 function makeReq(url: string, body?: unknown, method = 'GET'): NextRequest {
   return new NextRequest(url, {
@@ -68,6 +72,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockBook.findUnique.mockResolvedValue({id:'book-1',dateStarted:null,dateFinished:null,totalPages:null});
   mockRequireAuth.mockResolvedValue(null);
+  mockFindMetadata.mockResolvedValue(null);
 });
 
 // =============================================================================
@@ -396,7 +401,7 @@ describe('POST /api/books/enrich', () => {
   it('enriches books missing cover/summary', async () => {
     const book = { id: 'b1', title: 'Dune', author: 'Frank Herbert', coverImageUrl: null, summary: null };
     mockBook.findMany.mockResolvedValue([book]);
-    mockEnrichBook.mockResolvedValue({ summary: 'Epic tale', coverImageUrl: 'cover.jpg', apiSource: 'ol' });
+    mockFindMetadata.mockResolvedValue({ summary: 'Epic tale', coverImageUrl: 'cover.jpg', apiSource: 'ol' });
     mockBook.update.mockResolvedValue({ ...book, summary: 'Epic tale', coverImageUrl: 'cover.jpg' });
 
     const req = makeReq('http://localhost/api/books/enrich', {}, 'POST');
@@ -421,7 +426,7 @@ describe('POST /api/books/enrich', () => {
   it('enriches specific book by id when bookId provided', async () => {
     const book = { id: 'b1', title: 'Dune', author: 'F', coverImageUrl: null, summary: null };
     mockBook.findUnique.mockResolvedValue(book);
-    mockEnrichBook.mockResolvedValue({ summary: 'desc', coverImageUrl: 'img.jpg', apiSource: 'gb' });
+    mockFindMetadata.mockResolvedValue({ summary: 'desc', coverImageUrl: 'img.jpg', apiSource: 'gb' });
     mockBook.update.mockResolvedValue({});
 
     const req = makeReq('http://localhost/api/books/enrich', { bookId: 'b1' }, 'POST');
@@ -435,5 +440,69 @@ describe('POST /api/books/enrich', () => {
     const req = makeReq('http://localhost/api/books/enrich', {}, 'POST');
     const res = await enrichPOST(req);
     expect(res.status).toBe(500);
+  });
+});
+
+// =============================================================================
+describe('POST /api/books metadata lookup', () => {
+  const add = (body: object) =>
+    booksPOST(makeReq('http://localhost/api/books', body, 'POST'));
+  const saved = () => mockBook.create.mock.calls[0][0].data;
+
+  beforeEach(() => mockBook.create.mockImplementation(async ({ data }) => data));
+
+  it('fills in a cover and synopsis when only title and author are sent', async () => {
+    mockFindMetadata.mockResolvedValue({
+      coverImageUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg',
+      summary: 'Found synopsis',
+      totalPages: 320,
+      apiSource: 'combined',
+    });
+    const res = await add({ title: 'The Castle', author: 'Jon Ronson' });
+    expect(res.status).toBe(201);
+    expect(saved()).toMatchObject({
+      title: 'The Castle',
+      author: 'Jon Ronson',
+      coverImageUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg',
+      summary: 'Found synopsis',
+      totalPages: 320,
+      apiSource: 'combined',
+    });
+  });
+
+  it('keeps everything the caller supplied', async () => {
+    mockFindMetadata.mockResolvedValue({
+      coverImageUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg',
+      summary: 'Found synopsis',
+      totalPages: 320,
+      apiSource: 'combined',
+    });
+    await add({
+      title: 'The Castle', author: 'Jon Ronson', summary: 'My synopsis',
+      totalPages: 200, status: 'READING', mediaTypes: 'EBOOK', rating: 4,
+    });
+    expect(saved()).toMatchObject({
+      summary: 'My synopsis', totalPages: 200, status: 'READING', mediaTypes: 'EBOOK', rating: 4,
+    });
+  });
+
+  it('skips the lookup when cover and synopsis are both supplied', async () => {
+    await add({
+      title: 'A', author: 'B', summary: 'S',
+      coverImageUrl: 'https://covers.openlibrary.org/b/id/2-L.jpg',
+    });
+    expect(mockFindMetadata).not.toHaveBeenCalled();
+  });
+
+  it('still saves the book when nothing is found', async () => {
+    const res = await add({ title: 'Obscure', author: 'Nobody' });
+    expect(res.status).toBe(201);
+    expect(mockBook.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a page count lower than the progress supplied', async () => {
+    mockFindMetadata.mockResolvedValue({ summary: 'S', totalPages: 100 });
+    await add({ title: 'A', author: 'B', currentPage: 150 });
+    expect(saved().totalPages).toBeUndefined();
   });
 });

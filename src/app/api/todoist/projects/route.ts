@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/auth-guard';
 import { getTodoistProjects } from '@/lib/services/todoist';
 
 // GET /api/todoist/projects
 // Uses TODOIST_API_TOKEN from environment variables
 export async function GET(request: NextRequest) {
+  const authError = await requireAuth();
+  if (authError) return authError;
+
   try {
     const token = process.env.TODOIST_API_TOKEN;
 
