@@ -14,6 +14,7 @@ import { PageProgress } from '@/components/books/page-progress';
 import { parseMediaTypes } from '@/lib/constants';
 import { isAuthenticated } from '@/lib/auth';
 import { bookForViewer } from '@/lib/privacy';
+import { DetailsSearch } from '@/components/books/details-search';
 import { ReadingControls } from '@/components/books/reading-controls';
 
 interface BookDetailPageProps {
@@ -228,6 +229,20 @@ export default async function BookDetailPage({ params }: BookDetailPageProps) {
                 <RatingStars rating={book.rating} readonly size="lg" />
               </div>
             )}
+            <DetailsSearch
+              book={{
+                id: book.id,
+                title: book.title,
+                author: book.author,
+                mediaTypes: book.mediaTypes,
+                coverImageUrl: book.coverImageUrl,
+                summary: book.summary,
+                isbn: book.isbn,
+                totalPages: book.totalPages,
+                currentPage: book.currentPage,
+                apiSource: book.apiSource,
+              }}
+            />
           </div>
 
           {/* Summary */}

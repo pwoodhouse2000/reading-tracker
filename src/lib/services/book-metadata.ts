@@ -1,5 +1,6 @@
 import { BookInfo, getBookByISBN, searchOpenLibrary } from './open-library';
 import { searchGoogleBooks, searchGoogleBooksByISBN } from './google-books';
+import { plainText } from '@/lib/plain-text';
 
 /**
  * Unattended metadata lookup, used when nobody is there to pick the right
@@ -112,20 +113,6 @@ export function matchingBooks(request: MetadataRequest, candidates: BookInfo[]):
   }
 
   return matches;
-}
-
-/** The app shows synopses as plain text, but providers send HTML or markdown. */
-export function plainText(value: string): string {
-  return value
-    .replace(/<br\s*\/?>|<\/p>/gi, '\n')
-    .replace(/<\/?[a-z][^>]*>/gi, '')
-    .replace(/(\*\*|\*|__)(?=\S)([^*\n]+?)\1/g, '$2')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
 }
 
 function combine(matches: BookInfo[], mediaTypes?: string | null): BookMetadata | null {

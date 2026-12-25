@@ -1,4 +1,5 @@
-import { findBookMetadata, matchingBooks, plainText } from '@/lib/services/book-metadata';
+import { findBookMetadata, matchingBooks } from '@/lib/services/book-metadata';
+import { plainText } from '@/lib/plain-text';
 import { getBookByISBN, searchOpenLibrary } from '@/lib/services/open-library';
 import { searchGoogleBooks, searchGoogleBooksByISBN } from '@/lib/services/google-books';
 
