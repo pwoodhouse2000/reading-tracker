@@ -51,6 +51,16 @@ describe('open-library service', () => {
       expect(results[0].coverImageUrl).toContain('12345');
     });
 
+    it('asks for subjects and reads the category from them', async () => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({ docs: [{ ...searchDoc, subject: ['Fiction', 'Deserts'] }], numFound: 1 }),
+      });
+      const [dune] = await searchOpenLibrary('dune');
+      expect(mockFetch.mock.calls[0][0]).toMatch(/fields=[^&]*\bsubject\b/);
+      expect(dune.category).toBe('FICTION');
+    });
+
     it('fetches description from works API for first result', async () => {
       mockFetch
         .mockResolvedValueOnce({
