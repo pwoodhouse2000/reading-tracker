@@ -7,6 +7,7 @@ import { InputError, statuses, validateBook, validateProgress } from '@/lib/book
 import { findBookMetadata } from '@/lib/services/book-metadata';
 import { Prisma } from '@prisma/client';
 import { readingToday } from '@/lib/reading-dates';
+import { categoryFromGenre } from '@/lib/genre';
 
 // GET /api/books - List all books with optional filters
 export async function GET(request: NextRequest) {
@@ -64,8 +65,9 @@ export async function POST(request: NextRequest) {
     // The web form looks books up before saving, but API callers such as
     // Bookworm send little more than a title and author. Fill in what's missing;
     // anything supplied wins, and a failed lookup never blocks the save.
+    const category = body.category || categoryFromGenre(body.subCategory);
     const metadata =
-      body.coverImageUrl && body.summary
+      body.coverImageUrl && body.summary && category
         ? null
         : await findBookMetadata({
             title: body.title,
@@ -85,7 +87,7 @@ export async function POST(request: NextRequest) {
         author: body.author,
         mediaTypes: body.mediaTypes || 'PAPER',
         status: body.status || 'TO_READ',
-        category: body.category || 'NON_FICTION',
+        category: category || metadata?.category || 'NON_FICTION',
         subCategory: body.subCategory,
         summary: body.summary || metadata?.summary,
         coverImageUrl: body.coverImageUrl || metadata?.coverImageUrl,

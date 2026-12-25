@@ -269,6 +269,35 @@ describe('POST /api/books', () => {
 });
 
 // =============================================================================
+describe('POST /api/books category', () => {
+  const post = async (body: object) => {
+    mockBook.create.mockResolvedValue({});
+    await booksPOST(makeReq('http://localhost/api/books', { title: 'T', author: 'A', ...body }, 'POST'));
+    return mockBook.create.mock.calls[0][0].data.category;
+  };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockFindMetadata.mockResolvedValue({ category: 'FICTION' });
+  });
+
+  it('uses the looked-up category when none is sent', async () => {
+    expect(await post({})).toBe('FICTION');
+  });
+  it('still looks it up when the cover and synopsis are supplied', async () => {
+    expect(await post({ coverImageUrl: 'https://x/y.jpg', summary: 's' })).toBe('FICTION');
+  });
+  it('keeps the category it is sent', async () => {
+    expect(await post({ category: 'NON_FICTION' })).toBe('NON_FICTION');
+  });
+  it('takes the hint from a sub-category', async () => {
+    expect(await post({ subCategory: 'History' })).toBe('NON_FICTION');
+  });
+  it('falls back to non-fiction when nothing is known', async () => {
+    mockFindMetadata.mockResolvedValue(null);
+    expect(await post({})).toBe('NON_FICTION');
+  });
+});
+
 describe('DELETE /api/books/[id]', () => {
   const ctx = { params: Promise.resolve({ id: 'book-1' }) };
 
@@ -486,9 +515,9 @@ describe('POST /api/books metadata lookup', () => {
     });
   });
 
-  it('skips the lookup when cover and synopsis are both supplied', async () => {
+  it('skips the lookup when cover, synopsis and category are all supplied', async () => {
     await add({
-      title: 'A', author: 'B', summary: 'S',
+      title: 'A', author: 'B', summary: 'S', category: 'FICTION',
       coverImageUrl: 'https://covers.openlibrary.org/b/id/2-L.jpg',
     });
     expect(mockFindMetadata).not.toHaveBeenCalled();

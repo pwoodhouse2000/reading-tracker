@@ -13,7 +13,7 @@ A personal reading tracker web application with AI-powered recommendations, buil
 - **Flexible progress**: Pages, percentage, and audiobook minutes; quick page updates from the dashboard.
 - **Smart date tracking**: Automatic start/finish dates based on status changes
 - **Ratings & Reviews**: 1-5 star ratings with personal thoughts
-- **Categories**: Fiction/Non-Fiction with custom sub-categories
+- **Categories**: Fiction/Non-Fiction with custom sub-categories. Books added without a category get one from the book providers' subjects, or Non-Fiction when that isn't clear
 - **Priority management**: Drag-and-drop reordering for to-read lists
 
 ### 🔍 Book Discovery

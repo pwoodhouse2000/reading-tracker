@@ -1,4 +1,5 @@
 import { BookInfo } from './open-library';
+import { categoryFromSubjects } from '@/lib/genre';
 
 interface GoogleBooksVolumeInfo {
   title: string;
@@ -18,6 +19,7 @@ interface GoogleBooksVolumeInfo {
   }>;
   publishedDate?: string;
   pageCount?: number;
+  categories?: string[];
 }
 
 interface GoogleBooksItem {
@@ -101,6 +103,7 @@ export async function searchGoogleBooks(
           ? parseInt(volumeInfo.publishedDate.split('-')[0])
           : undefined,
         pageCount: volumeInfo.pageCount,
+        category: categoryFromSubjects(volumeInfo.categories),
         apiSource: 'google_books',
       };
     });

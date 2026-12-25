@@ -178,6 +178,23 @@ describe('syncTodoistReadingList', () => {
     expect(mockBook.create).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [['non-fiction'], undefined, 'NON_FICTION'],
+    [['nonfiction'], 'FICTION', 'NON_FICTION'],
+    [[], 'FICTION', 'FICTION'],
+    [['books'], undefined, 'NON_FICTION'],
+  ])('labels %j with a looked-up %s give %s', async (labels, found, expected) => {
+    mockBook.findUnique.mockResolvedValue(null);
+    mockSearchBooks.mockResolvedValue([{ title: 'T', author: 'A', category: found }]);
+    mockFetch.mockImplementation(async (url: string | URL) =>
+      String(url).includes('/close')
+        ? { ok: true }
+        : mockTasksResponse([task('t1', 'T', { labels })])
+    );
+    await syncTodoistReadingList('token', 'proj1');
+    expect(mockBook.create.mock.calls[0][0].data.category).toBe(expected);
+  });
+
   it('marks category FICTION when a fiction label is present', async () => {
     mockFetch.mockImplementation((url: string) =>
       Promise.resolve(
