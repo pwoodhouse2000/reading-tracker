@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { searchBooks, searchBookByISBN } from '@/lib/services/book-api';
+import { plainText } from '@/lib/plain-text';
 import { BookInfo } from '@/lib/services/open-library';
 
 // GET /api/books/search?q=query
@@ -28,6 +29,10 @@ export async function GET(request: NextRequest) {
       // Search by text query
       results = await searchBooks(query);
     }
+
+    results = results.map((book) =>
+      book.summary ? { ...book, summary: plainText(book.summary) } : book
+    );
 
     return NextResponse.json({
       results,

@@ -71,7 +71,7 @@ export function AddDetailsButton({ bookId }: AddDetailsButtonProps) {
       <Link href={`/books/${bookId}/edit`}>
         <Button variant="outline" size="sm" className="border-2">
           <Edit className="h-4 w-4 mr-2" />
-          Add Details
+          Enter details by hand
         </Button>
       </Link>
     </AdminOnly>
