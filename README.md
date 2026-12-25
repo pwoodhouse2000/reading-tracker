@@ -59,6 +59,7 @@ A personal reading tracker web application with AI-powered recommendations, buil
 
 ### 🔐 Security
 - **Admin Authentication**: Password-protected editing features
+- **Login Limit**: Five wrong passwords from one address block it for 15 minutes
 - **Public Viewing**: Anyone can browse books, reading stats and explicitly shared quotes. Thoughts and other notes are admin-only.
 - **Secure Secrets**: All API keys stored in Google Secret Manager
 
