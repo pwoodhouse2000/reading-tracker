@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ProgressRing } from './progress-ring';
 import { useAuth } from '@/components/auth/auth-provider';
 import { Target, TrendingUp, TrendingDown, Minus, Settings, X, Check } from 'lucide-react';
+import { currentReadingYear } from '@/lib/reading-dates';
 
 interface GoalProgress {
   year: number;
@@ -45,7 +46,7 @@ export function ReadingGoalCard() {
   const [newTarget, setNewTarget] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentReadingYear();
 
   useEffect(() => {
     fetchData();

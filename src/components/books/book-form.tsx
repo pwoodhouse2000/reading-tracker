@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Search, X, RefreshCw, Star, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { MEDIA_TYPES, getSubCategoriesForCategory, parseMediaTypes, serializeMediaTypes } from '@/lib/constants';
+import { readingDay } from '@/lib/reading-dates';
 
 interface BookInfo {
   title: string;
@@ -76,8 +77,8 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
     rating: book?.rating || null,
     priority: book?.priority || null,
     totalPages: book?.totalPages || null,
-    dateStarted: book?.dateStarted ? new Date(book.dateStarted).toISOString().split('T')[0] : '',
-    dateFinished: book?.dateFinished ? new Date(book.dateFinished).toISOString().split('T')[0] : '',
+    dateStarted: book?.dateStarted ? readingDay(book.dateStarted).toISOString().split('T')[0] : '',
+    dateFinished: book?.dateFinished ? readingDay(book.dateFinished).toISOString().split('T')[0] : '',
   });
 
   // Debounced search effect

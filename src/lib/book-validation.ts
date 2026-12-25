@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { readingDay } from "@/lib/reading-dates";
 
 export const statuses = [
   "TO_READ",
@@ -84,7 +85,7 @@ export function validateBook(
       else {
         if (typeof value !== "string" || !Number.isFinite(Date.parse(value)))
           throw new InputError(`${key} must be a valid date`);
-        data[key] = new Date(value);
+        data[key] = readingDay(value);
       }
     } else throw new InputError(`Cannot update ${key}`);
   }
@@ -116,7 +117,8 @@ export function validateProgress(book: {
   if (
     book.dateStarted &&
     book.dateFinished &&
-    new Date(String(book.dateStarted)) > new Date(String(book.dateFinished))
+    readingDay(book.dateStarted as Date | string) >
+      readingDay(book.dateFinished as Date | string)
   )
     throw new InputError("Finish date cannot be before start date");
 }

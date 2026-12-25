@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth-guard';
 import { isAuthenticated } from '@/lib/auth';
 import { bookForViewer, privateHeaders } from '@/lib/privacy';
 import { InputError, validateBook, validateProgress } from '@/lib/book-validation';
+import { readingToday } from '@/lib/reading-dates';
 
 // GET /api/books/[id] - Get single book
 export async function GET(
@@ -52,10 +53,10 @@ export async function PATCH(
 
     // Auto-set dates based on status changes
     if (body.status === 'READING' && body.dateStarted === undefined && !existing.dateStarted) {
-      body.dateStarted = new Date();
+      body.dateStarted = readingToday();
     }
     if (body.status === 'FINISHED' && body.dateFinished === undefined && !existing.dateFinished) {
-      body.dateFinished = new Date();
+      body.dateFinished = readingToday();
     }
 
     // Convert date strings to Date objects if provided

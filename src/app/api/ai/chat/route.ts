@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ReadingStatus, Category } from '@prisma/client';
 import { requireAuth } from '@/lib/auth-guard';
+import { currentReadingYear, readingDay } from '@/lib/reading-dates';
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
@@ -86,9 +87,9 @@ export async function POST(request: NextRequest) {
     const toRead = allBooks.filter((b) => b.status === 'TO_READ' || b.status === 'NEXT_UP');
 
     // Calculate stats
-    const currentYear = new Date().getFullYear();
+    const currentYear = currentReadingYear();
     const booksThisYear = finished.filter((b) => 
-      b.dateFinished && new Date(b.dateFinished).getFullYear() === currentYear
+      b.dateFinished && readingDay(b.dateFinished).getUTCFullYear() === currentYear
     );
     const avgRating = finished.filter((b) => b.rating).reduce((sum, b) => sum + (b.rating || 0), 0) / 
       (finished.filter((b) => b.rating).length || 1);

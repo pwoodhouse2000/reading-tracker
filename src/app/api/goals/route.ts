@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getReadingGoal, setReadingGoal, getGoalProgress } from '@/lib/services/stats';
 import { requireAuth } from '@/lib/auth-guard';
+import { currentReadingYear } from '@/lib/reading-dates';
 
 // GET /api/goals?year=2026
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const yearParam = searchParams.get('year');
-    const year = yearParam ? parseInt(yearParam) : new Date().getFullYear();
+    const year = yearParam ? parseInt(yearParam) : currentReadingYear();
 
     const [goal, progress] = await Promise.all([
       getReadingGoal(year),

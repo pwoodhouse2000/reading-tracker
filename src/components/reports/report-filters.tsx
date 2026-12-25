@@ -1,6 +1,7 @@
 'use client';
 
 import { getAllSubCategories } from '@/lib/constants';
+import { currentReadingYear } from '@/lib/reading-dates';
 
 interface ReportFiltersProps {
   dateRange: 'year' | 'allTime' | 'custom';
@@ -35,7 +36,7 @@ export function ReportFilters({
   onEndDateChange,
   onMinRatingChange,
 }: ReportFiltersProps) {
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentReadingYear();
   const years = Array.from({ length: 10 }, (_, i) => currentYear - i);
   const allSubCategories = getAllSubCategories();
 

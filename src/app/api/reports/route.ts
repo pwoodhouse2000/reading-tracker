@@ -7,6 +7,7 @@ import {
   getTopAuthorsWithFilters,
   type ReportFilters,
 } from '@/lib/services/reports';
+import { currentReadingYear } from '@/lib/reading-dates';
 
 // GET /api/reports?year=2024&category=FICTION&subCategory=Health&allTime=true&startDate=2024-01-01&endDate=2024-12-31
 export async function GET(request: NextRequest) {
@@ -44,16 +45,18 @@ export async function GET(request: NextRequest) {
       // Custom date range
       filters.startDate = new Date(startDateParam);
       filters.endDate = new Date(endDateParam);
+      // Include the whole of the last day.
+      filters.endDate.setUTCHours(23, 59, 59, 999);
     } else if (yearParam) {
       // Year-based filter
       const year = parseInt(yearParam);
       filters.startDate = new Date(`${year}-01-01`);
-      filters.endDate = new Date(`${year}-12-31T23:59:59`);
+      filters.endDate = new Date(`${year}-12-31T23:59:59.999Z`);
     } else {
       // Default to current year
-      const year = new Date().getFullYear();
+      const year = currentReadingYear();
       filters.startDate = new Date(`${year}-01-01`);
-      filters.endDate = new Date(`${year}-12-31T23:59:59`);
+      filters.endDate = new Date(`${year}-12-31T23:59:59.999Z`);
     }
 
     // Fetch all report data in parallel

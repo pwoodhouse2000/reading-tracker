@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
+import { formatReadingDay } from "@/lib/reading-dates";
 
 type Session = {
   id: string;
@@ -156,11 +157,11 @@ export function ReadingControls({
               <li key={s.id} className="text-sm">
                 {s.status === "FINISHED" ? "Finished" : "Did not finish"} ·{" "}
                 {s.dateStarted
-                  ? new Date(s.dateStarted).toLocaleDateString()
+                  ? formatReadingDay(s.dateStarted)
                   : "Unknown start"}{" "}
                 –{" "}
                 {s.dateFinished
-                  ? new Date(s.dateFinished).toLocaleDateString()
+                  ? formatReadingDay(s.dateFinished)
                   : "No finish date"}
                 {s.rating ? ` · ${s.rating}/5` : ""}
               </li>

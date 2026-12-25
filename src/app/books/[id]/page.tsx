@@ -16,6 +16,7 @@ import { isAuthenticated } from '@/lib/auth';
 import { bookForViewer } from '@/lib/privacy';
 import { DetailsSearch } from '@/components/books/details-search';
 import { ReadingControls } from '@/components/books/reading-controls';
+import { formatReadingDay } from '@/lib/reading-dates';
 
 interface BookDetailPageProps {
   params: Promise<{ id: string }>;
@@ -144,7 +145,7 @@ export default async function BookDetailPage({ params }: BookDetailPageProps) {
                   <div>
                     <p className="text-xs text-muted-foreground">Started</p>
                     <p className="font-medium">
-                      {new Date(book.dateStarted).toLocaleDateString('en-US', {
+                      {formatReadingDay(book.dateStarted, {
                         month: 'long',
                         day: 'numeric',
                         year: 'numeric',
@@ -162,7 +163,7 @@ export default async function BookDetailPage({ params }: BookDetailPageProps) {
                   <div>
                     <p className="text-xs text-muted-foreground">Finished</p>
                     <p className="font-medium">
-                      {new Date(book.dateFinished).toLocaleDateString('en-US', {
+                      {formatReadingDay(book.dateFinished, {
                         month: 'long',
                         day: 'numeric',
                         year: 'numeric',

@@ -58,8 +58,8 @@ describe('stats service', () => {
   describe('getMonthlyStats', () => {
     it('returns exactly 12 entries for the requested year', async () => {
       bookFindMany.mockResolvedValue([
-        { dateFinished: new Date(2024, 0, 15), dateStarted: new Date(2024, 0, 1) },
-        { dateFinished: null, dateStarted: new Date(2024, 1, 5) },
+        { dateFinished: new Date(Date.UTC(2024, 0, 15)), dateStarted: new Date(Date.UTC(2024, 0, 1)) },
+        { dateFinished: null, dateStarted: new Date(Date.UTC(2024, 1, 5)) },
       ]);
       const result = await getMonthlyStats(2024);
       expect(result).toHaveLength(12);
@@ -67,8 +67,8 @@ describe('stats service', () => {
 
     it('counts correctly for months that have books', async () => {
       bookFindMany.mockResolvedValue([
-        { dateFinished: new Date(2024, 0, 15), dateStarted: new Date(2024, 0, 1) },
-        { dateFinished: null, dateStarted: new Date(2024, 1, 5) },
+        { dateFinished: new Date(Date.UTC(2024, 0, 15)), dateStarted: new Date(Date.UTC(2024, 0, 1)) },
+        { dateFinished: null, dateStarted: new Date(Date.UTC(2024, 1, 5)) },
       ]);
       const result = await getMonthlyStats(2024);
       expect(result[0]).toMatchObject({ month: 1, year: 2024, booksFinished: 1, booksStarted: 1 });
@@ -84,7 +84,7 @@ describe('stats service', () => {
 
     it('does not count cross-year books', async () => {
       bookFindMany.mockResolvedValue([
-        { dateFinished: new Date(2023, 11, 31), dateStarted: new Date(2023, 10, 1) },
+        { dateFinished: new Date(Date.UTC(2023, 11, 31)), dateStarted: new Date(Date.UTC(2023, 10, 1)) },
       ]);
       const result = await getMonthlyStats(2024);
       expect(result.every(m => m.booksFinished === 0 && m.booksStarted === 0)).toBe(true);
@@ -169,8 +169,8 @@ describe('stats service', () => {
         rating: 4,
         category: 'FICTION',
         subCategory: null,
-        dateStarted: new Date(2024, 0, 1),
-        dateFinished: new Date(2024, 0, 11), // 10 days
+        dateStarted: new Date(Date.UTC(2024, 0, 1)),
+        dateFinished: new Date(Date.UTC(2024, 0, 11)), // 10 days
       };
       let callIndex = 0;
       bookFindMany.mockImplementation(() => {
@@ -187,7 +187,7 @@ describe('stats service', () => {
         category: 'FICTION',
         subCategory: null,
         dateStarted: null,
-        dateFinished: new Date(2024, 0, 10),
+        dateFinished: new Date(Date.UTC(2024, 0, 10)),
       };
       let callIndex = 0;
       bookFindMany.mockImplementation(() => {

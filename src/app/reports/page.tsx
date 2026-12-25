@@ -7,6 +7,7 @@ import { MonthlyChart } from '@/components/reports/monthly-chart';
 import { YearInReview } from '@/components/stats/year-in-review';
 import { BookCard } from '@/components/books/book-card';
 import { BarChart3, Sparkles } from 'lucide-react';
+import { currentReadingYear } from '@/lib/reading-dates';
 
 interface ReportData {
   year: number;
@@ -37,7 +38,7 @@ interface ReportData {
 }
 
 export default function ReportsPage() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentReadingYear();
   const [viewMode, setViewMode] = useState<'overview' | 'detailed'>('overview');
   const [dateRange, setDateRange] = useState<'year' | 'allTime' | 'custom'>('year');
   const [year, setYear] = useState(currentYear);
