@@ -506,3 +506,32 @@ describe('POST /api/books metadata lookup', () => {
     expect(saved().totalPages).toBeUndefined();
   });
 });
+
+// =============================================================================
+describe("automatic dates on New Year's Eve", () => {
+  // 8pm Pacific on Dec 31 is already Jan 1 in UTC.
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2027-01-01T04:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] }));
+  afterEach(() => jest.useRealTimers());
+  const newYearsEve = new Date('2026-12-31T00:00:00.000Z');
+
+  it('dates a book marked finished to Dec 31', async () => {
+    mockBook.findUnique.mockResolvedValue({
+      id: 'book-1', status: 'READING', dateStarted: new Date('2026-12-31T18:00:00Z'), dateFinished: null, totalPages: null,
+    });
+    mockBook.update.mockResolvedValue({ id: 'book-1' });
+    const res = await bookIdPATCH(
+      makeReq('http://localhost/api/books/book-1', { status: 'FINISHED' }, 'PATCH'),
+      { params: Promise.resolve({ id: 'book-1' }) }
+    );
+    expect(res.status).toBe(200);
+    expect(mockBook.update.mock.calls[0][0].data.dateFinished).toEqual(newYearsEve);
+  });
+
+  it.each([['FINISHED', 'dateFinished'], ['READING', 'dateStarted']])(
+    'dates a book added as %s to Dec 31', async (status, field) => {
+      mockBook.create.mockImplementation(async ({ data }) => data);
+      await booksPOST(makeReq('http://localhost/api/books', { title: 'A', author: 'B', status }, 'POST'));
+      expect(mockBook.create.mock.calls[0][0].data[field]).toEqual(newYearsEve);
+    }
+  );
+});

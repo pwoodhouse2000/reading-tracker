@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { historyBooks, historyCount } from './reading-history';
+import { currentReadingYear, readingDay, readingToday, startOfReadingYear } from '@/lib/reading-dates';
 
 export interface MonthlyStats {
   month: number; // 1-12
@@ -49,8 +50,8 @@ export interface GoalProgress {
 
 // Get monthly breakdown for a year
 export async function getMonthlyStats(year: number): Promise<MonthlyStats[]> {
-  const startOfYear = new Date(year, 0, 1);
-  const endOfYear = new Date(year + 1, 0, 1);
+  const startOfYear = startOfReadingYear(year);
+  const endOfYear = startOfReadingYear(year + 1);
 
   const books = await historyBooks({
     where: {
@@ -80,14 +81,14 @@ export async function getMonthlyStats(year: number): Promise<MonthlyStats[]> {
   for (let month = 1; month <= 12; month++) {
     const finished = books.filter((book) => {
       if (!book.dateFinished) return false;
-      const d = new Date(book.dateFinished);
-      return d.getMonth() + 1 === month && d.getFullYear() === year;
+      const d = readingDay(book.dateFinished);
+      return d.getUTCMonth() + 1 === month && d.getUTCFullYear() === year;
     }).length;
 
     const started = books.filter((book) => {
       if (!book.dateStarted) return false;
-      const d = new Date(book.dateStarted);
-      return d.getMonth() + 1 === month && d.getFullYear() === year;
+      const d = readingDay(book.dateStarted);
+      return d.getUTCMonth() + 1 === month && d.getUTCFullYear() === year;
     }).length;
 
     monthlyStats.push({
@@ -103,8 +104,8 @@ export async function getMonthlyStats(year: number): Promise<MonthlyStats[]> {
 
 // Get comprehensive yearly stats
 export async function getYearlyStats(year: number): Promise<YearlyStats> {
-  const startOfYear = new Date(year, 0, 1);
-  const endOfYear = new Date(year + 1, 0, 1);
+  const startOfYear = startOfReadingYear(year);
+  const endOfYear = startOfReadingYear(year + 1);
 
   const finishedBooks = await historyBooks({
     where: {
@@ -158,8 +159,8 @@ export async function getYearlyStats(year: number): Promise<YearlyStats> {
   const averageDaysToFinish =
     booksWithBothDates.length > 0
       ? booksWithBothDates.reduce((sum, b) => {
-          const start = new Date(b.dateStarted!).getTime();
-          const end = new Date(b.dateFinished!).getTime();
+          const start = readingDay(b.dateStarted!).getTime();
+          const end = readingDay(b.dateFinished!).getTime();
           return sum + (end - start) / (1000 * 60 * 60 * 24);
         }, 0) / booksWithBothDates.length
       : null;
@@ -182,16 +183,16 @@ export async function getYearlyStats(year: number): Promise<YearlyStats> {
 
 // Get reading velocity
 export async function getReadingVelocity(): Promise<ReadingVelocity> {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  const now = readingToday();
+  const currentYear = now.getUTCFullYear();
+  const currentMonth = now.getUTCMonth() + 1;
   const previousYear = currentYear - 1;
 
   // Current year stats
   const currentYearBooks = await historyCount({
       dateFinished: {
-        gte: new Date(currentYear, 0, 1),
-        lt: new Date(currentYear + 1, 0, 1),
+        gte: startOfReadingYear(currentYear),
+        lt: startOfReadingYear(currentYear + 1),
       },
       status: 'FINISHED',
   });
@@ -199,8 +200,8 @@ export async function getReadingVelocity(): Promise<ReadingVelocity> {
   // Previous year stats
   const previousYearBooks = await historyCount({
       dateFinished: {
-        gte: new Date(previousYear, 0, 1),
-        lt: new Date(previousYear + 1, 0, 1),
+        gte: startOfReadingYear(previousYear),
+        lt: startOfReadingYear(previousYear + 1),
       },
       status: 'FINISHED',
   });
@@ -241,7 +242,7 @@ export async function getReadingVelocity(): Promise<ReadingVelocity> {
 
 // Get goal progress
 export async function getGoalProgress(year?: number): Promise<GoalProgress | null> {
-  const targetYear = year || new Date().getFullYear();
+  const targetYear = year || currentReadingYear();
   
   const goal = await prisma.readingGoal.findUnique({
     where: { year: targetYear },
@@ -253,14 +254,14 @@ export async function getGoalProgress(year?: number): Promise<GoalProgress | nul
 
   const booksFinished = await historyCount({
       dateFinished: {
-        gte: new Date(targetYear, 0, 1),
-        lt: new Date(targetYear + 1, 0, 1),
+        gte: startOfReadingYear(targetYear),
+        lt: startOfReadingYear(targetYear + 1),
       },
       status: 'FINISHED',
   });
 
-  const now = new Date();
-  const currentMonth = now.getFullYear() === targetYear ? now.getMonth() + 1 : 12;
+  const now = readingToday();
+  const currentMonth = now.getUTCFullYear() === targetYear ? now.getUTCMonth() + 1 : 12;
   const monthsRemaining = 12 - currentMonth;
   
   const percentage = Math.round((booksFinished / goal.targetBooks) * 100);

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { historyBooks } from './reading-history';
+import { currentReadingYear, readingDay, readingToday } from '@/lib/reading-dates';
 
 export interface ReadingStats {
   total: number;
@@ -89,7 +90,7 @@ export async function getBestBooksByYear(
 ) {
   return getBestBooks({
     startDate: new Date(`${year}-01-01`),
-    endDate: new Date(`${year}-12-31T23:59:59`),
+    endDate: new Date(`${year}-12-31T23:59:59.999Z`),
     category,
   }, limit);
 }
@@ -164,7 +165,7 @@ export async function getReadingStats(filters: ReportFilters): Promise<ReadingSt
 export async function getReadingStatsByYear(year: number): Promise<ReadingStats> {
   return getReadingStats({
     startDate: new Date(`${year}-01-01`),
-    endDate: new Date(`${year}-12-31T23:59:59`),
+    endDate: new Date(`${year}-12-31T23:59:59.999Z`),
   });
 }
 
@@ -206,10 +207,10 @@ export async function getMonthlyReadingCounts(filters: ReportFilters): Promise<M
   const firstBook = books.find(b => b.dateFinished !== null);
   const lastBook = [...books].reverse().find(b => b.dateFinished !== null);
   
-  const startYear = filters.startDate ? filters.startDate.getFullYear() : 
-    (firstBook?.dateFinished ? new Date(firstBook.dateFinished).getFullYear() : new Date().getFullYear());
-  const endYear = filters.endDate ? filters.endDate.getFullYear() :
-    (lastBook?.dateFinished ? new Date(lastBook.dateFinished).getFullYear() : new Date().getFullYear());
+  const startYear = filters.startDate ? filters.startDate.getUTCFullYear() : 
+    (firstBook?.dateFinished ? readingDay(firstBook.dateFinished).getUTCFullYear() : currentReadingYear());
+  const endYear = filters.endDate ? filters.endDate.getUTCFullYear() :
+    (lastBook?.dateFinished ? readingDay(lastBook.dateFinished).getUTCFullYear() : currentReadingYear());
 
   // If single year or specific year range, show months
   if (filters.startDate && filters.endDate && 
@@ -223,7 +224,7 @@ export async function getMonthlyReadingCounts(filters: ReportFilters): Promise<M
 
     books.forEach(book => {
       if (book.dateFinished) {
-        const month = new Date(book.dateFinished).getMonth();
+        const month = readingDay(book.dateFinished).getUTCMonth();
         monthCounts[month]++;
       }
     });
@@ -238,7 +239,7 @@ export async function getMonthlyReadingCounts(filters: ReportFilters): Promise<M
     
     books.forEach(book => {
       if (book.dateFinished) {
-        const year = new Date(book.dateFinished).getFullYear();
+        const year = readingDay(book.dateFinished).getUTCFullYear();
         yearCounts[year] = (yearCounts[year] || 0) + 1;
       }
     });
@@ -273,14 +274,13 @@ export async function getReadingStreak() {
   let longestStreak = 0;
   let tempStreak = 0;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = readingToday();
 
   // Check if there's a book finished today or yesterday for current streak
   const mostRecent = books[0].dateFinished;
   if (mostRecent) {
     const daysSinceLastBook = Math.floor(
-      (today.getTime() - new Date(mostRecent).getTime()) / (1000 * 60 * 60 * 24)
+      (today.getTime() - readingDay(mostRecent).getTime()) / (1000 * 60 * 60 * 24)
     );
 
     if (daysSinceLastBook <= 1) {
@@ -341,7 +341,7 @@ export async function getTopAuthors(year?: number, limit = 5) {
   if (year) {
     return getTopAuthorsWithFilters({
       startDate: new Date(`${year}-01-01`),
-      endDate: new Date(`${year}-12-31T23:59:59`),
+      endDate: new Date(`${year}-12-31T23:59:59.999Z`),
     }, limit);
   } else {
     return getTopAuthorsWithFilters({}, limit);

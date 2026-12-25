@@ -11,6 +11,7 @@ import { AdminOnly } from '@/components/auth/admin-only';
 import { bookForViewer } from '@/lib/privacy';
 import { historyCount } from '@/lib/services/reading-history';
 import { BookOpen, Clock, CheckCircle2, Library, ArrowRight, Sparkles } from 'lucide-react';
+import { currentReadingYear, startOfReadingYear } from '@/lib/reading-dates';
 
 // Force dynamic rendering - database queries at runtime, not build time
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,7 @@ export default async function Home() {
     historyCount({
         status: 'FINISHED',
         dateFinished: {
-          gte: new Date(new Date().getFullYear(), 0, 1),
+          gte: startOfReadingYear(currentReadingYear()),
         },
     }),
     prisma.book.count(),

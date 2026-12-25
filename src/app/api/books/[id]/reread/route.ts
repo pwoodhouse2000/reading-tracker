@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-guard";
+import { readingToday } from "@/lib/reading-dates";
 
 export async function POST(
   _request: NextRequest,
@@ -27,7 +28,7 @@ export async function POST(
         where: { id },
         data: {
           status: "READING",
-          dateStarted: new Date(),
+          dateStarted: readingToday(),
           dateFinished: null,
           rating: null,
           currentPage: 0,

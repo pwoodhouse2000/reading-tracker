@@ -83,7 +83,7 @@ describe('getBestBooks', () => {
     expect(call.where.category).toBe('NON_FICTION');
     // Compare epoch timestamps to avoid timezone ambiguity
     expect(call.where.dateFinished.gte.getTime()).toBe(new Date('2023-01-01').getTime());
-    expect(call.where.dateFinished.lte.getTime()).toBe(new Date('2023-12-31T23:59:59').getTime());
+    expect(call.where.dateFinished.lte.getTime()).toBe(new Date('2023-12-31T23:59:59.999Z').getTime());
     expect(call.take).toBe(3);
   });
 });
@@ -148,16 +148,16 @@ describe('getReadingStats', () => {
     const where = bookFindMany.mock.calls[0][0].where;
     // Compare epoch timestamps to avoid TZ ambiguity
     expect(where.dateFinished.gte.getTime()).toBe(new Date('2024-01-01').getTime());
-    expect(where.dateFinished.lte.getTime()).toBe(new Date('2024-12-31T23:59:59').getTime());
+    expect(where.dateFinished.lte.getTime()).toBe(new Date('2024-12-31T23:59:59.999Z').getTime());
   });
 });
 
 describe('getMonthlyReadingCounts', () => {
   it('returns 12 month buckets for a single-year range', async () => {
     bookFindMany.mockResolvedValue([
-      { dateFinished: new Date(2024, 0, 10) },
-      { dateFinished: new Date(2024, 0, 20) },
-      { dateFinished: new Date(2024, 5, 1) },
+      { dateFinished: new Date(Date.UTC(2024, 0, 10)) },
+      { dateFinished: new Date(Date.UTC(2024, 0, 20)) },
+      { dateFinished: new Date(Date.UTC(2024, 5, 1)) },
       { dateFinished: null },
     ]);
 
@@ -174,9 +174,9 @@ describe('getMonthlyReadingCounts', () => {
 
   it('returns year-by-year counts for all-time (no dates)', async () => {
     bookFindMany.mockResolvedValue([
-      { dateFinished: new Date(2022, 3, 1) },
-      { dateFinished: new Date(2023, 1, 1) },
-      { dateFinished: new Date(2023, 7, 1) },
+      { dateFinished: new Date(Date.UTC(2022, 3, 1)) },
+      { dateFinished: new Date(Date.UTC(2023, 1, 1)) },
+      { dateFinished: new Date(Date.UTC(2023, 7, 1)) },
     ]);
 
     const result = await getMonthlyReadingCounts({});

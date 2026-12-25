@@ -6,6 +6,7 @@ import { bookForViewer, privateHeaders } from '@/lib/privacy';
 import { InputError, statuses, validateBook, validateProgress } from '@/lib/book-validation';
 import { findBookMetadata } from '@/lib/services/book-metadata';
 import { Prisma } from '@prisma/client';
+import { readingToday } from '@/lib/reading-dates';
 
 // GET /api/books - List all books with optional filters
 export async function GET(request: NextRequest) {
@@ -41,8 +42,8 @@ export async function POST(request: NextRequest) {
   
   try {
     const body = validateBook(await request.json(), true) as Prisma.BookUncheckedCreateInput;
-    if (body.status === 'READING' && !body.dateStarted) body.dateStarted = new Date();
-    if (body.status === 'FINISHED' && !body.dateFinished) body.dateFinished = new Date();
+    if (body.status === 'READING' && !body.dateStarted) body.dateStarted = readingToday();
+    if (body.status === 'FINISHED' && !body.dateFinished) body.dateFinished = readingToday();
     validateProgress(body);
 
     // Convert date strings to Date objects if provided

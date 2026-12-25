@@ -7,6 +7,7 @@ import { SortableBookList } from './sortable-book-list';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/auth/auth-provider';
 import { Search, X, Sparkles, LayoutGrid, List, GripVertical } from 'lucide-react';
+import { readingDay } from '@/lib/reading-dates';
 
 interface Book {
   id: string;
@@ -152,7 +153,7 @@ export function BookList({
       );
     });
 
-    if (yearFilter) filtered = filtered.filter(book => book.dateFinished && new Date(book.dateFinished).getUTCFullYear() === Number(yearFilter));
+    if (yearFilter) filtered = filtered.filter(book => book.dateFinished && readingDay(book.dateFinished).getUTCFullYear() === Number(yearFilter));
     if (statusFilter) {
       filtered = filtered.filter((book) => book.status === statusFilter);
     }
