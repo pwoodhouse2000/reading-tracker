@@ -18,7 +18,9 @@
   },
   "overrides": {
     "deepmerge-ts": "^8.0.0",
-    "mysql2": "^3.24.0"
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0",
+    "parse5": "^8.1.1"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -26,8 +28,8 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@libsql/client": "^0.17.4",
     "@notionhq/client": "^5.6.0",
-    "@prisma/adapter-libsql": "^7.10.0",
-    "@prisma/client": "^7.10.0",
+    "@prisma/adapter-libsql": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@types/node": "^25.0.6",
     "@types/react": "^19.2.8",
     "@types/react-dom": "^19.2.3",
@@ -54,7 +56,7 @@
     "jest-environment-jsdom": "^30.2.0",
     "postcss": "^8.5.6",
     "prettier": "^3.9.6",
-    "prisma": "^7.2.0",
+    "prisma": "^7.10.1",
     "tailwindcss": "^3.4.19"
   }
 }

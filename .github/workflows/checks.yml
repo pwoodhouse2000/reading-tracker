@@ -22,9 +22,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --runInBand
       - run: node scripts/check-migration.mjs
-      - run: npm audit --audit-level=high
       - run: npm run build
       - run: npx prisma migrate deploy
       - run: node scripts/seed-e2e.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Last, so a new advisory never hides the build and browser results.
+      - run: npm audit --audit-level=high
