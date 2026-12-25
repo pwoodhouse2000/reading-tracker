@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth-guard';
 import { isAuthenticated } from '@/lib/auth';
 import { bookForViewer, privateHeaders } from '@/lib/privacy';
 import { InputError, statuses, validateBook, validateProgress } from '@/lib/book-validation';
+import { findBookMetadata } from '@/lib/services/book-metadata';
 import { Prisma } from '@prisma/client';
 
 // GET /api/books - List all books with optional filters
@@ -59,6 +60,24 @@ export async function POST(request: NextRequest) {
     if (dateStarted === '') dateStarted = null;
     if (dateFinished === '') dateFinished = null;
 
+    // The web form looks books up before saving, but API callers such as
+    // Bookworm send little more than a title and author. Fill in what's missing;
+    // anything supplied wins, and a failed lookup never blocks the save.
+    const metadata =
+      body.coverImageUrl && body.summary
+        ? null
+        : await findBookMetadata({
+            title: body.title,
+            author: body.author,
+            isbn: body.isbn,
+            mediaTypes: body.mediaTypes,
+          });
+    // Don't let an edition's page count contradict progress already supplied.
+    const foundPages =
+      body.currentPage && metadata?.totalPages && body.currentPage > metadata.totalPages
+        ? undefined
+        : metadata?.totalPages;
+
     const book = await prisma.book.create({
       data: {
         title: body.title,
@@ -67,17 +86,17 @@ export async function POST(request: NextRequest) {
         status: body.status || 'TO_READ',
         category: body.category || 'NON_FICTION',
         subCategory: body.subCategory,
-        summary: body.summary,
-        coverImageUrl: body.coverImageUrl,
+        summary: body.summary || metadata?.summary,
+        coverImageUrl: body.coverImageUrl || metadata?.coverImageUrl,
         isbn: body.isbn,
-        apiSource: body.apiSource,
+        apiSource: body.apiSource || metadata?.apiSource,
         thoughts: body.thoughts,
         rating: body.rating,
         dateStarted,
         dateFinished,
         priority: body.priority,
         currentPage: body.currentPage,
-        totalPages: body.totalPages,
+        totalPages: body.totalPages ?? foundPages,
         audioMinutes: body.audioMinutes,
         totalAudioMinutes: body.totalAudioMinutes,
         progressPercent: body.progressPercent,

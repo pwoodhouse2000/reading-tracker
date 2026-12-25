@@ -18,7 +18,6 @@ import { searchGoogleBooks, searchGoogleBooksByISBN } from '@/lib/services/googl
 import {
   searchBooks,
   searchBookByISBN,
-  enrichBook,
   parseBookTitle,
 } from '@/lib/services/book-api';
 
@@ -226,50 +225,4 @@ describe('book-api service', () => {
   });
 
   // -----------------------------------------------------------------------
-  describe('enrichBook', () => {
-    it('returns null when no results found', async () => {
-      mockSearchOpenLibrary.mockResolvedValue([]);
-      mockSearchGoogleBooks.mockResolvedValue([]);
-      expect(await enrichBook('Unknown Title')).toBeNull();
-    });
-
-    it('returns null when top result has no summary or cover', async () => {
-      mockSearchOpenLibrary.mockResolvedValue([
-        olBook({ summary: undefined, coverImageUrl: undefined }),
-      ]);
-      expect(await enrichBook('Empty Book')).toBeNull();
-    });
-
-    it('returns enrichment data when found', async () => {
-      mockSearchOpenLibrary.mockResolvedValue([
-        olBook({ summary: 'A detailed summary.', coverImageUrl: 'https://cover.jpg' }),
-      ]);
-      const result = await enrichBook('Open Library Book', 'OL Author');
-      expect(result).toMatchObject({
-        summary: 'A detailed summary.',
-        coverImageUrl: 'https://cover.jpg',
-      });
-    });
-
-    it('includes isbn and apiSource in result', async () => {
-      mockSearchGoogleBooks.mockResolvedValue([
-        googleBook({ summary: 'Summary', isbn: '9780000000000' }),
-      ]);
-      const result = await enrichBook('Google Book', 'Google Author');
-      expect(result?.isbn).toBeDefined();
-      expect(result?.apiSource).toBeDefined();
-    });
-
-    it('uses title + author as search query', async () => {
-      mockSearchOpenLibrary.mockResolvedValue([]);
-      await enrichBook('My Book', 'My Author');
-      expect(mockSearchOpenLibrary).toHaveBeenCalledWith('My Book My Author');
-    });
-
-    it('uses title only when no author', async () => {
-      mockSearchOpenLibrary.mockResolvedValue([]);
-      await enrichBook('Solo Title');
-      expect(mockSearchOpenLibrary).toHaveBeenCalledWith('Solo Title');
-    });
-  });
 });

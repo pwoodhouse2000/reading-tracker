@@ -198,34 +198,6 @@ export async function searchBookByISBN(isbn: string): Promise<BookInfo | null> {
 }
 
 /**
- * Enrich a book with cover, summary and ISBN from external APIs.
- *
- * Reuses the same multi-source search + merge + ranking pipeline as the
- * search box, so the top hit reflects the same relevance logic instead of
- * duplicating a parallel "enrich from each source" path.
- */
-export async function enrichBook(
-  title: string,
-  author?: string
-): Promise<{ summary?: string; coverImageUrl?: string; isbn?: string; totalPages?: number; apiSource?: string } | null> {
-  const query = [title, author].filter(Boolean).join(' ').trim();
-  const results = await searchBooks(query);
-  const best = results[0];
-
-  if (!best || (!best.summary && !best.coverImageUrl)) {
-    return null;
-  }
-
-  return {
-    summary: best.summary,
-    coverImageUrl: best.coverImageUrl,
-    isbn: best.isbn,
-    totalPages: best.pageCount,
-    apiSource: best.apiSource,
-  };
-}
-
-/**
  * Parse a book title that might include author in parentheses or after a dash
  * e.g., "Atomic Habits (James Clear)" or "Atomic Habits - James Clear"
  */
