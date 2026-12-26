@@ -33,6 +33,7 @@ export default function TodoistSettingsPage() {
     skipped?: number;
     enriched?: number;
     errors?: string[];
+    duplicates?: string[];
   } | null>(null);
   const [lastSync, setLastSync] = useState<LastSync | null>(null);
   const [autoComplete, setAutoComplete] = useState(true);
@@ -299,6 +300,19 @@ export default function TodoistSettingsPage() {
                   <p className="text-2xl font-bold text-gray-600">{syncResult.skipped || 0}</p>
                   <p className="text-xs text-muted-foreground">Skipped</p>
                 </div>
+              </div>
+            )}
+
+            {!!syncResult.duplicates?.length && (
+              <div className="p-3 bg-amber-100 rounded-xl">
+                <p className="text-sm font-medium text-amber-900 mb-2">
+                  Already in your library, so not added. These tasks are still open in Todoist:
+                </p>
+                <ul className="text-xs text-amber-900 space-y-1">
+                  {syncResult.duplicates.map((duplicate) => (
+                    <li key={duplicate}>• {duplicate}</li>
+                  ))}
+                </ul>
               </div>
             )}
 

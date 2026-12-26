@@ -245,7 +245,7 @@ npm run test:coverage
 
 ### Books
 - `GET /api/books` - List all books
-- `POST /api/books` - Create book (auth required)
+- `POST /api/books` - Create book (auth required). Returns 409 with the existing book if it's already in the library; send `allowDuplicate: true` to add it anyway
 - `GET /api/books/[id]` - Get single book
 - `PATCH /api/books/[id]` - Update book (auth required)
 - `DELETE /api/books/[id]` - Delete book (auth required)

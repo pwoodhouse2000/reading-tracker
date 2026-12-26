@@ -1,3 +1,4 @@
+import { comparable, duplicateReason } from "@/lib/book-match";
 import { categoryFromGenre } from "@/lib/genre";
 
 // "A novel approach" isn't a novel, so look at the word that follows.
@@ -95,21 +96,17 @@ export function cleanupSuggestions(books: ShelfBook[]) {
     second: ShelfBook;
     reason: string;
   }> = [];
+  const keys = books.map(comparable);
   for (let i = 0; i < books.length; i++)
     for (let j = i + 1; j < books.length; j++) {
       const a = books[i],
         b = books[j];
-      const isbn = a.isbn && b.isbn && normalize(a.isbn) === normalize(b.isbn);
-      if (
-        isbn ||
-        (normalize(a.title) === normalize(b.title) &&
-          normalize(a.author) === normalize(b.author))
-      )
-        duplicatePairs.push({
-          first: a,
-          second: b,
-          reason: isbn ? "Same ISBN" : "Same title and author",
-        });
+      const reason =
+        duplicateReason(keys[i], keys[j]) ||
+        (keys[i].isbn && keys[i].isbn === keys[j].isbn
+          ? "Same ISBN on different books; one is probably wrong"
+          : null);
+      if (reason) duplicatePairs.push({ first: a, second: b, reason });
     }
   const fictionGenre = (b: ShelfBook) =>
     categoryFromGenre(b.subCategory) === "FICTION";

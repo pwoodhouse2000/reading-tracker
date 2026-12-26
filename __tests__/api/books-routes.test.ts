@@ -73,6 +73,7 @@ beforeEach(() => {
   mockBook.findUnique.mockResolvedValue({id:'book-1',dateStarted:null,dateFinished:null,totalPages:null});
   mockRequireAuth.mockResolvedValue(null);
   mockFindMetadata.mockResolvedValue(null);
+  mockBook.findMany.mockResolvedValue([]);
 });
 
 // =============================================================================
@@ -265,6 +266,43 @@ describe('POST /api/books', () => {
     const req = makeReq('http://localhost/api/books', { title: 'Dune', author: 'Frank Herbert' }, 'POST');
     const res = await booksPOST(req);
     expect(res.status).toBe(500);
+  });
+});
+
+// =============================================================================
+describe('POST /api/books duplicates', () => {
+  const owned = { id: 'dune-1', title: 'Dune', author: 'Frank Herbert', isbn: null, status: 'TO_READ' };
+  const post = (body: object) =>
+    booksPOST(makeReq('http://localhost/api/books', { title: 'Dune', author: 'Frank Herbert', ...body }, 'POST'));
+  beforeEach(() => {
+    mockBook.findMany.mockResolvedValue([owned]);
+    mockBook.create.mockResolvedValue({ id: 'new' });
+  });
+
+  it('says which book is already there and adds nothing', async () => {
+    const res = await post({ title: 'Dune: Deluxe Edition' });
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.duplicate).toEqual({ id: 'dune-1', title: 'Dune', author: 'Frank Herbert', status: 'TO_READ' });
+    expect(body.error).toContain('"Dune" by Frank Herbert is already in the library (To Read)');
+    expect(body.error).toContain('PATCH /api/books/dune-1');
+    expect(body.error).toContain('"allowDuplicate": true');
+    expect(mockBook.create).not.toHaveBeenCalled();
+    expect(mockFindMetadata).not.toHaveBeenCalled();
+  });
+  it('adds it when told to, without saving the flag', async () => {
+    expect((await post({ allowDuplicate: true })).status).toBe(201);
+    expect(mockBook.create.mock.calls[0][0].data).not.toHaveProperty('allowDuplicate');
+  });
+  it('only accepts true as permission', async () => {
+    expect((await post({ allowDuplicate: 'no' })).status).toBe(409);
+  });
+  it('adds a different book', async () => {
+    expect((await post({ title: 'Dune Messiah' })).status).toBe(201);
+  });
+  it.each([[[]], ['text'], [{}]])('still rejects %j', async (body) => {
+    const res = await booksPOST(makeReq('http://localhost/api/books', body, 'POST'));
+    expect(res.status).toBe(400);
   });
 });
 
