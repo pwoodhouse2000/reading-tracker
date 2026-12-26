@@ -1,3 +1,5 @@
+import { BookCategory, categoryFromSubjects } from '@/lib/genre';
+
 export interface BookInfo {
   title: string;
   subtitle?: string;
@@ -7,6 +9,8 @@ export interface BookInfo {
   isbn?: string;
   publishYear?: number;
   pageCount?: number;
+  /** Set only when the provider's subjects are clear. */
+  category?: BookCategory;
   apiSource?: string;
 }
 
@@ -18,6 +22,7 @@ interface OpenLibraryDoc {
   isbn?: string[];
   first_publish_year?: number;
   number_of_pages_median?: number;
+  subject?: string[];
   key?: string; // e.g., "/works/OL123W"
 }
 
@@ -62,10 +67,13 @@ async function fetchWorkDescription(workKey: string): Promise<string | undefined
   }
 }
 
+// Subjects are only returned when asked for by name.
+const SEARCH_FIELDS = 'key,title,author_name,cover_i,first_publish_year,subject';
+
 export async function searchOpenLibrary(query: string): Promise<BookInfo[]> {
   try {
     const response = await fetch(
-      `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=10`,
+      `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=10&fields=${SEARCH_FIELDS}`,
       { next: { revalidate: 3600 } } // Cache for 1 hour
     );
 
@@ -90,6 +98,7 @@ export async function searchOpenLibrary(query: string): Promise<BookInfo[]> {
       isbn: doc.isbn?.[0],
       publishYear: doc.first_publish_year,
       pageCount: doc.number_of_pages_median,
+      category: categoryFromSubjects(doc.subject),
       workKey: doc.key,
       apiSource: 'open_library',
     }));
@@ -144,6 +153,7 @@ export async function getBookByISBN(isbn: string): Promise<BookInfo | null> {
       isbn: isbn,
       publishYear: data.publish_date ? parseInt(data.publish_date) : undefined,
       pageCount: typeof data.number_of_pages === 'number' ? data.number_of_pages : undefined,
+      category: categoryFromSubjects(data.subjects),
       apiSource: 'open_library',
     };
   } catch (error) {

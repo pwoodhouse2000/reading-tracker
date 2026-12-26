@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -16,6 +16,7 @@ interface BookInfo {
   coverImageUrl?: string;
   isbn?: string;
   pageCount?: number;
+  category?: string;
 }
 
 interface BookFormProps {
@@ -144,11 +145,15 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
     }
   };
 
+  // Once the category or genre is chosen by hand, picking a search result leaves it alone.
+  const categoryChosen = useRef(mode === 'edit');
+
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     >
   ) => {
+    if (['category', 'subCategory'].includes(e.target.name)) categoryChosen.current = true;
     const value = e.target.type === 'number' 
       ? (e.target.value === '' ? null : parseInt(e.target.value))
       : e.target.value;
@@ -163,6 +168,7 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
       ...prev,
       title: bookInfo.title,
       author: bookInfo.author,
+      category: (!categoryChosen.current && bookInfo.category) || prev.category,
       summary: bookInfo.summary || prev.summary,
       coverImageUrl: bookInfo.coverImageUrl || prev.coverImageUrl,
       isbn: bookInfo.isbn || prev.isbn,

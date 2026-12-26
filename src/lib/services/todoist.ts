@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { searchBooks, parseBookTitle } from './book-api';
+import { categoryFromGenre } from '@/lib/genre';
 
 export interface SyncResult {
   synced: number;
@@ -96,14 +97,9 @@ export async function syncTodoistReadingList(
         const bookResults = await searchBooks(searchQuery);
         const bookInfo = bookResults[0];
 
-        // Determine category from task labels or default to NON_FICTION
-        let category: 'FICTION' | 'NON_FICTION' = 'NON_FICTION';
-        if (task.labels && task.labels.length > 0) {
-          const labelNames = task.labels.join(',').toLowerCase();
-          if (labelNames.includes('fiction')) {
-            category = 'FICTION';
-          }
-        }
+        // Task labels win, then what the book providers say
+        const category =
+          categoryFromGenre(task.labels?.join(',')) || bookInfo?.category || 'NON_FICTION';
 
         // Determine priority from Todoist priority (reversed: 4 = high in Todoist)
         const priority = task.priority ? 5 - task.priority : undefined;

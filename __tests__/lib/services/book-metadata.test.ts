@@ -124,3 +124,29 @@ it('turns provider markup into plain text', () => {
   expect(plainText('<b>Bold</b> &amp; *italic*<br>Next **line**')).toBe('Bold & italic\nNext line');
   expect(plainText('E = m * c * 2')).toBe('E = m * c * 2');
 });
+
+describe('findBookMetadata category', () => {
+  const request = { title: 'Hoot', author: 'Carl Hiaasen' };
+  const hoot = { title: 'Hoot', author: 'Carl Hiaasen' };
+
+  it('prefers the publisher category from Google', async () => {
+    openLibrary.mockResolvedValue([{ ...hoot, category: 'NON_FICTION', apiSource: 'open_library' }]);
+    google.mockResolvedValue([{ ...hoot, category: 'FICTION', apiSource: 'google_books' }]);
+    expect(await findBookMetadata(request)).toMatchObject({ category: 'FICTION' });
+  });
+
+  it('ignores the category of a different book', async () => {
+    openLibrary.mockResolvedValue([{ title: 'Hoot Owls', author: 'Someone Else', category: 'FICTION' }]);
+    expect(await findBookMetadata(request)).toBeNull();
+  });
+
+  it('searches for the category without replacing an exact edition', async () => {
+    openLibraryISBN.mockResolvedValue({
+      ...hoot, coverImageUrl: 'exact.jpg', summary: 'exact', apiSource: 'open_library',
+    });
+    google.mockResolvedValue([{ ...hoot, category: 'FICTION', summary: 'other', apiSource: 'google_books' }]);
+    expect(await findBookMetadata({ ...request, isbn: '123' })).toMatchObject({
+      category: 'FICTION', coverImageUrl: 'exact.jpg', summary: 'exact',
+    });
+  });
+});

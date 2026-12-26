@@ -1,6 +1,7 @@
 import { BookInfo, getBookByISBN, searchOpenLibrary } from './open-library';
 import { searchGoogleBooks, searchGoogleBooksByISBN } from './google-books';
 import { plainText } from '@/lib/plain-text';
+import { BookCategory } from '@/lib/genre';
 
 /**
  * Unattended metadata lookup, used when nobody is there to pick the right
@@ -20,6 +21,8 @@ export interface BookMetadata {
   summary?: string;
   coverImageUrl?: string;
   totalPages?: number;
+  /** Fiction or non-fiction, when the providers make it clear. */
+  category?: BookCategory;
   apiSource?: string;
 }
 
@@ -115,12 +118,22 @@ export function matchingBooks(request: MetadataRequest, candidates: BookInfo[]):
   return matches;
 }
 
-function combine(matches: BookInfo[], mediaTypes?: string | null): BookMetadata | null {
+function findCategory(matches: BookInfo[]): BookCategory | undefined {
+  // Google's are the publisher's own; Open Library's are crowd-sourced.
+  const google = matches.filter((book) => book.apiSource === 'google_books');
+  return [...google, ...matches].find((book) => book.category)?.category;
+}
+
+function combine(
+  matches: BookInfo[],
+  category: BookCategory | undefined,
+  mediaTypes?: string | null
+): BookMetadata | null {
   const from = (source: string) => matches.filter((book) => book.apiSource === source);
   // Open Library covers are cleaner; Google descriptions are better.
   const cover = [...from('open_library'), ...matches].find((book) => book.coverImageUrl);
   const summary = [...from('google_books'), ...matches].find((book) => book.summary);
-  if (!cover && !summary) return null;
+  if (!cover && !summary && !category) return null;
 
   const sources = new Set([cover?.apiSource, summary?.apiSource].filter(Boolean));
   // Print page counts are meaningless for an audiobook.
@@ -129,6 +142,7 @@ function combine(matches: BookInfo[], mediaTypes?: string | null): BookMetadata 
     coverImageUrl: cover?.coverImageUrl,
     summary: summary?.summary && plainText(summary.summary),
     totalPages: audioOnly ? undefined : matches.find((book) => book.pageCount)?.pageCount,
+    category,
     apiSource: sources.size > 1 ? 'combined' : [...sources][0],
   };
 }
@@ -150,7 +164,10 @@ async function lookup(request: MetadataRequest): Promise<BookMetadata | null> {
     }
   }
 
-  if (!matches.some((b) => b.coverImageUrl) || !matches.some((b) => b.summary)) {
+  let category = findCategory(matches);
+  const needsDetails =
+    !matches.some((b) => b.coverImageUrl) || !matches.some((b) => b.summary);
+  if (needsDetails || !category) {
     // Search on the main title: long subtitles often return nothing.
     const title = request.title.split(':')[0].trim();
     const author = isUnknownAuthor(request.author)
@@ -161,11 +178,13 @@ async function lookup(request: MetadataRequest): Promise<BookMetadata | null> {
       searchOpenLibrary(query),
       searchGoogleBooks(query, apiKey),
     ]);
+    const found = matchingBooks(request, [...openLibrary, ...google]);
+    category ??= findCategory(found);
     // Exact-edition matches stay first so their fields win.
-    matches.push(...matchingBooks(request, [...openLibrary, ...google]));
+    if (needsDetails) matches.push(...found);
   }
 
-  return combine(matches, request.mediaTypes);
+  return combine(matches, category, request.mediaTypes);
 }
 
 /**

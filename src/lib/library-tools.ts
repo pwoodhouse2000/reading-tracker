@@ -1,3 +1,9 @@
+import { categoryFromGenre } from "@/lib/genre";
+
+// "A novel approach" isn't a novel, so look at the word that follows.
+const DESCRIBES_FICTION =
+  /\bscience fiction\b|\bnovel(?=\s*(?:[^\w\s]|$)|\s+(?:about|as|at|by|featuring|for|from|has|in|is|of|on|set|that|the|to|was|where|which|who|whose|with)\b)/i;
+
 export type ShelfBook = {
   id: string;
   title: string;
@@ -105,28 +111,18 @@ export function cleanupSuggestions(books: ShelfBook[]) {
           reason: isbn ? "Same ISBN" : "Same title and author",
         });
     }
-  const fictionGenres = [
-    "Science Fiction",
-    "Fantasy",
-    "Mystery",
-    "Thriller",
-    "Romance",
-    "Historical Fiction",
-    "Literary Fiction",
-    "Horror",
-    "Adventure",
-  ];
+  const fictionGenre = (b: ShelfBook) =>
+    categoryFromGenre(b.subCategory) === "FICTION";
   const metadata = books
     .filter(
       (b) =>
         b.category === "NON_FICTION" &&
-        (fictionGenres.includes(b.subCategory || "") ||
-          /\b(novel|science fiction|fantasy novel)\b/i.test(b.summary || "")),
+        (fictionGenre(b) || DESCRIBES_FICTION.test(b.summary || "")),
     )
     .map((book) => ({
       book,
       category: "FICTION",
-      reason: fictionGenres.includes(book.subCategory || "")
+      reason: fictionGenre(book)
         ? `Sub-category is ${book.subCategory}`
         : "Description mentions a novel or fiction; review before applying",
     }));

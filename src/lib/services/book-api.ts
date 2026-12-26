@@ -74,6 +74,7 @@ function combineBooks(a: BookInfo, b: BookInfo): BookInfo {
     isbn: a.isbn || b.isbn,
     publishYear: a.publishYear || b.publishYear,
     pageCount: a.pageCount || b.pageCount,
+    category: google.category || ol.category,
     apiSource: 'combined',
   };
 }
@@ -190,6 +191,7 @@ export async function searchBookByISBN(isbn: string): Promise<BookInfo | null> {
       ...openLibraryResult,
       summary: openLibraryResult.summary || googleResult.summary,
       coverImageUrl: openLibraryResult.coverImageUrl || googleResult.coverImageUrl,
+      category: googleResult.category || openLibraryResult.category,
       apiSource: 'combined',
     };
   }
