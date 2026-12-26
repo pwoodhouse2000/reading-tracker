@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-provider';
+import { safeReturnPath } from '@/lib/return-path';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
@@ -15,7 +16,7 @@ function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnUrl = searchParams.get('returnUrl') || '/';
+  const returnUrl = safeReturnPath(searchParams.get('returnUrl'));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

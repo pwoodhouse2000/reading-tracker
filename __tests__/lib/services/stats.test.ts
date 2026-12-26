@@ -289,6 +289,22 @@ describe('stats service', () => {
       expect((await getGoalProgress(2024))?.booksNeededPerMonth).toBeGreaterThanOrEqual(0);
     });
 
+    it('says how many books are left when little of the year remains', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-26T18:00:00Z') });
+      try {
+        goalFindUnique.mockResolvedValue({ year: 2026, targetBooks: 50 });
+        bookCount.mockResolvedValue(34);
+        expect(await getGoalProgress(2026)).toMatchObject({
+          onTrack: false,
+          booksRemaining: 16,
+          daysRemaining: 6,
+          booksNeededPerMonth: null,
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('uses current year by default', async () => {
       const year = new Date().getFullYear();
       goalFindUnique.mockResolvedValue({ year, targetBooks: 12 });
