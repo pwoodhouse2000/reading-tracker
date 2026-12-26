@@ -6,16 +6,16 @@ import { Button } from '@/components/ui/button';
 import { ProgressRing } from './progress-ring';
 import { useAuth } from '@/components/auth/auth-provider';
 import { Target, TrendingUp, TrendingDown, Minus, Settings, X, Check } from 'lucide-react';
+import { describeGoalPace, type GoalPace } from '@/lib/goal';
 import { currentReadingYear } from '@/lib/reading-dates';
 
-interface GoalProgress {
+interface GoalProgress extends GoalPace {
   year: number;
   target: number;
   current: number;
   percentage: number;
   onTrack: boolean;
   projectedTotal: number;
-  booksNeededPerMonth: number;
 }
 
 interface ReadingVelocity {
@@ -284,7 +284,7 @@ export function ReadingGoalCard() {
                 ) : (
                   <>
                     <TrendingDown className="h-4 w-4" />
-                    <span>Need {progress?.booksNeededPerMonth}/month to reach goal</span>
+                    <span>{progress && `To reach goal: ${describeGoalPace(progress)}`}</span>
                   </>
                 )}
               </div>

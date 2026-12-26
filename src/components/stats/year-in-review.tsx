@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ProgressRing } from './progress-ring';
+import { describeGoalPace, type GoalPace } from '@/lib/goal';
 import { 
   BookOpen, 
   TrendingUp, 
@@ -51,14 +52,13 @@ interface ReadingVelocity {
   trendPercentage: number | null;
 }
 
-interface GoalProgress {
+interface GoalProgress extends GoalPace {
   year: number;
   target: number;
   current: number;
   percentage: number;
   onTrack: boolean;
   projectedTotal: number;
-  booksNeededPerMonth: number;
 }
 
 interface StatsData {
@@ -238,7 +238,7 @@ export function YearInReview({ year }: YearInReviewProps) {
                   <div>
                     <p className="text-muted-foreground">To Reach Goal</p>
                     <p className="font-semibold">
-                      {goalProgress.booksNeededPerMonth} books/month
+                      {describeGoalPace(goalProgress)}
                     </p>
                   </div>
                 </div>

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { historyBooks, historyCount } from './reading-history';
+import { goalPace, type GoalPace } from '@/lib/goal';
 import { currentReadingYear, readingDay, readingToday, startOfReadingYear } from '@/lib/reading-dates';
 
 export interface MonthlyStats {
@@ -38,14 +39,13 @@ export interface ReadingVelocity {
   trendPercentage: number | null;
 }
 
-export interface GoalProgress {
+export interface GoalProgress extends GoalPace {
   year: number;
   target: number;
   current: number;
   percentage: number;
   onTrack: boolean;
   projectedTotal: number;
-  booksNeededPerMonth: number;
 }
 
 // Get monthly breakdown for a year
@@ -262,18 +262,12 @@ export async function getGoalProgress(year?: number): Promise<GoalProgress | nul
 
   const now = readingToday();
   const currentMonth = now.getUTCFullYear() === targetYear ? now.getUTCMonth() + 1 : 12;
-  const monthsRemaining = 12 - currentMonth;
   
   const percentage = Math.round((booksFinished / goal.targetBooks) * 100);
   const projectedTotal = currentMonth > 0 
     ? Math.round((booksFinished / currentMonth) * 12)
     : 0;
   
-  const booksNeeded = goal.targetBooks - booksFinished;
-  const booksNeededPerMonth = monthsRemaining > 0 
-    ? Math.round((booksNeeded / monthsRemaining) * 10) / 10
-    : 0;
-
   return {
     year: targetYear,
     target: goal.targetBooks,
@@ -281,7 +275,7 @@ export async function getGoalProgress(year?: number): Promise<GoalProgress | nul
     percentage: Math.min(percentage, 100),
     onTrack: projectedTotal >= goal.targetBooks,
     projectedTotal,
-    booksNeededPerMonth: Math.max(0, booksNeededPerMonth),
+    ...goalPace(targetYear, goal.targetBooks - booksFinished, now),
   };
 }
 
