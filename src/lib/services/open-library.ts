@@ -5,6 +5,7 @@ export interface BookInfo {
   coverImageUrl?: string;
   isbn?: string;
   publishYear?: number;
+  publishDate?: string; // Full date string e.g. "2024-03-15"
   apiSource?: string;
 }
 

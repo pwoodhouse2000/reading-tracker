@@ -91,6 +91,7 @@ export async function searchGoogleBooks(
         publishYear: volumeInfo.publishedDate
           ? parseInt(volumeInfo.publishedDate.split('-')[0])
           : undefined,
+        publishDate: volumeInfo.publishedDate,
         apiSource: 'google_books',
       };
     });

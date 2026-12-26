@@ -25,6 +25,7 @@ model Book {
   coverImageUrl     String?     // From book API
   isbn              String?     // For API lookups
   apiSource         String?     // 'open_library' | 'google_books'
+  publishDate       String?     // Publication date e.g. "2024-03-15"
 
   // User content
   notes             Note[]
@@ -90,6 +91,17 @@ model ReadingGoal {
   targetBooks Int      // Number of books to read
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// Telegram bot conversation history
+model ConversationMessage {
+  id        String   @id @default(cuid())
+  chatId    String
+  role      String   // "user" | "assistant"
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
 }
 
 // Enums
