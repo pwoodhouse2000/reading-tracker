@@ -281,22 +281,6 @@ export function BookCard({ book, compact = false, onStatusChange }: BookCardProp
                 </div>
               )}
               
-              {/* Status Badge with Quick Update */}
-              <div className="absolute top-3 right-3 z-10 relative">
-                <button 
-                  onClick={handleStatusClick}
-                  className={`flex items-center gap-1 ${isAuthenticated ? 'hover:scale-105' : ''} transition-transform`}
-                >
-                  <StatusBadge status={book.status} />
-                  {isAuthenticated && (
-                    <div className="bg-black/50 backdrop-blur-sm rounded-full p-0.5">
-                      <ChevronDown className="h-3 w-3 text-white" />
-                    </div>
-                  )}
-                </button>
-                {showStatusMenu && renderStatusDropdown()}
-              </div>
-
               <div className="absolute bottom-3 left-3 z-10 flex gap-1">
                 {mediaTypesArray.map((mt) => {
                   const Icon = mediaTypeIcons[mt];
@@ -320,6 +304,22 @@ export function BookCard({ book, compact = false, onStatusChange }: BookCardProp
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Status Badge with Quick Update. Outside the cover, which would cut the menu off. */}
+            <div className="absolute top-3 right-3 z-20">
+              <button 
+                onClick={handleStatusClick}
+                className={`flex items-center gap-1 ${isAuthenticated ? 'hover:scale-105' : ''} transition-transform`}
+              >
+                <StatusBadge status={book.status} />
+                {isAuthenticated && (
+                  <div className="bg-black/50 backdrop-blur-sm rounded-full p-0.5">
+                    <ChevronDown className="h-3 w-3 text-white" />
+                  </div>
+                )}
+              </button>
+              {showStatusMenu && renderStatusDropdown()}
             </div>
 
             <div className="p-4 space-y-2">
