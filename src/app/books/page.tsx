@@ -23,7 +23,7 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
           <h1 className="text-4xl font-bold">My Library</h1>
           <p className="text-muted-foreground mt-2 text-lg">{books.length} books in your library</p>
         </div>
-        <div className="flex gap-3"><TodoistImportButton /><BookAddButton /></div>
+        <div className="flex flex-wrap gap-3"><TodoistImportButton /><BookAddButton /></div>
       </div>
       <BookList
         books={books.map(b => bookForViewer(b))}

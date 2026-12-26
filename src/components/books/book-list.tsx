@@ -6,7 +6,7 @@ import { SwipeableBookCard } from './swipeable-book-card';
 import { SortableBookList } from './sortable-book-list';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/auth/auth-provider';
-import { Search, X, Sparkles, LayoutGrid, List, GripVertical } from 'lucide-react';
+import { Search, X, Sparkles, LayoutGrid, List, GripVertical, SlidersHorizontal, ChevronDown } from 'lucide-react';
 import { readingDay } from '@/lib/reading-dates';
 
 interface Book {
@@ -78,6 +78,9 @@ export function BookList({
   const [reorderMode, setReorderMode] = useState(false);
   const [yearFilter, setYearFilter] = useState(initialYear || '');
   const [restored, setRestored] = useState(false);
+  // Phones only: wider screens always show the filters.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterRow = filtersOpen ? '' : 'max-md:hidden';
   useEffect(() => {
     const restore = () => {
       const p = new URLSearchParams(window.location.search);
@@ -216,6 +219,36 @@ export function BookList({
     ? Object.values(sortedAndGroupedBooks.booksByStatus || {}).flat().length
     : (sortedAndGroupedBooks.books || []).length;
 
+  const bookCount = `${totalFiltered} ${totalFiltered === 1 ? 'book' : 'books'}`;
+  const activeFilters = [
+    statusFilter && statusFilters.find((filter) => filter.value === statusFilter)?.label,
+    categoryFilter && (categoryFilter === 'FICTION' ? 'Fiction' : 'Non-Fiction'),
+    subCategoryFilter,
+    yearFilter && `Finished in ${yearFilter}`,
+  ].filter(Boolean);
+
+  const clearFilters = () => {
+    setStatusFilter(null);
+    setCategoryFilter(null);
+    setSubCategoryFilter(null);
+    setYearFilter('');
+    setSearchQuery('');
+  };
+
+  const enrichButton = (className: string, label: string) =>
+    isAuthenticated && (
+      <Button
+        onClick={handleEnrich}
+        disabled={enriching}
+        variant="outline"
+        aria-label={enriching ? undefined : 'Add Covers & Summaries'}
+        className={`rounded-xl border-2 ${className}`}
+      >
+        <Sparkles className={`h-4 w-4 mr-2 ${enriching ? 'animate-pulse' : ''}`} />
+        {enriching ? 'Enriching...' : label}
+      </Button>
+    );
+
   return (
     <div className="space-y-6">
       {/* Search Bar */}
@@ -241,8 +274,34 @@ export function BookList({
 
       {/* Controls */}
       <div className="space-y-4">
+        {/* Phones: the filters open from a button, so books show on the first screen */}
+        <div className="md:hidden space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="outline"
+              className="rounded-xl border-2"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <SlidersHorizontal className="h-4 w-4 mr-2" />
+              Filters
+              <ChevronDown className={`h-4 w-4 ml-2 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
+            </Button>
+            {enrichButton('', 'Add covers')}
+            <span role="status" className="ml-auto text-sm text-muted-foreground whitespace-nowrap">{bookCount}</span>
+          </div>
+          {activeFilters.length > 0 && (
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span>
+                Showing <span className="font-semibold">{activeFilters.join(' · ')}</span>
+              </span>
+              <button onClick={clearFilters} className="font-medium underline py-1">Clear</button>
+            </div>
+          )}
+        </div>
+
         {/* Status Filters */}
-        <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className={`${filterRow} flex items-center justify-between gap-4 flex-wrap`}>
           <div className="flex gap-2 flex-wrap">
             {statusFilters.map((filter) => (
               <button
@@ -260,19 +319,11 @@ export function BookList({
               </button>
             ))}
           </div>
-          {isAuthenticated && <Button
-            onClick={handleEnrich}
-            disabled={enriching}
-            variant="outline"
-            className="rounded-xl border-2"
-          >
-            <Sparkles className={`h-4 w-4 mr-2 ${enriching ? 'animate-pulse' : ''}`} />
-            {enriching ? 'Enriching...' : 'Add Covers & Summaries'}
-          </Button>}
+          {enrichButton('max-md:hidden', 'Add Covers & Summaries')}
         </div>
 
         {/* Sort and View Controls */}
-        <div className="flex items-center justify-between gap-4 flex-wrap bg-white/60 dark:bg-gray-800/60 backdrop-blur p-4 rounded-xl border border-white/20 dark:border-gray-700">
+        <div className={`${filterRow} flex items-center justify-between gap-4 flex-wrap bg-white/60 dark:bg-gray-800/60 backdrop-blur p-4 rounded-xl border border-white/20 dark:border-gray-700`}>
           <div className="flex items-center gap-6 flex-wrap">
             <div className="flex items-center gap-2">
               <label className="text-sm font-medium text-gray-600 dark:text-gray-400">Group by Status</label>
@@ -364,20 +415,21 @@ export function BookList({
 
         {/* Results count */}
         {searchQuery && (
-          <p className="text-sm text-muted-foreground">
+          <p className="max-md:hidden text-sm text-muted-foreground">
             Found <span className="font-semibold text-foreground">{totalFiltered}</span> books
             matching "<span className="font-medium">{searchQuery}</span>"
           </p>
         )}
       </div>
 
-      {/* Books Display */}
-      <div className="flex flex-wrap gap-3 items-center">
+      <div className={`${filterRow} flex flex-wrap gap-3 items-center`}>
         <label>Category <select aria-label="Filter category" className="bg-background border rounded-lg p-2" value={categoryFilter || ''} onChange={e=>{setCategoryFilter(e.target.value || null);setSubCategoryFilter(null);}}><option value="">All</option><option value="FICTION">Fiction</option><option value="NON_FICTION">Non-Fiction</option></select></label>
         <label>Finished year <input aria-label="Finished year" className="bg-background border rounded-lg p-2 w-24" type="number" min="1900" max="2200" value={yearFilter} onChange={e=>setYearFilter(e.target.value)} /></label>
-        <Button variant="ghost" onClick={()=>{setStatusFilter(null);setCategoryFilter(null);setSubCategoryFilter(null);setYearFilter('');setSearchQuery('');}}>Clear all filters</Button>
-        <span role="status">{totalFiltered} books</span>
+        <Button variant="ghost" onClick={clearFilters}>Clear all filters</Button>
+        <span role="status" className="max-md:hidden">{bookCount}</span>
       </div>
+
+      {/* Books Display */}
       {totalFiltered === 0 ? (
         <div className="text-center py-24 bg-white/60 dark:bg-gray-800/60 backdrop-blur rounded-2xl">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 mb-6">
