@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Search, X, RefreshCw, Star, Sparkles } from 'lucide-react';
 import Image from 'next/image';
-import { MEDIA_TYPES, getSubCategoriesForCategory, parseMediaTypes, serializeMediaTypes } from '@/lib/constants';
+import Link from 'next/link';
+import { MEDIA_TYPES, STATUS_LABELS, getSubCategoriesForCategory, parseMediaTypes, serializeMediaTypes } from '@/lib/constants';
 import { readingDay } from '@/lib/reading-dates';
 
 interface BookInfo {
@@ -17,6 +18,13 @@ interface BookInfo {
   isbn?: string;
   pageCount?: number;
   category?: string;
+}
+
+interface ExistingBook {
+  id: string;
+  title: string;
+  author: string;
+  status: keyof typeof STATUS_LABELS;
 }
 
 interface BookFormProps {
@@ -52,6 +60,7 @@ interface BookFormProps {
 export function BookForm({ book, mode, prefill }: BookFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [existing, setExisting] = useState<ExistingBook | null>(null);
   const [searchQuery, setSearchQuery] = useState(prefill?.title || '');
   const [searchResults, setSearchResults] = useState<BookInfo[]>([]);
   const [searching, setSearching] = useState(false);
@@ -110,9 +119,9 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async (allowDuplicate = false) => {
     setLoading(true);
+    setExisting(null);
 
     try {
       const url = mode === 'create' ? '/api/books' : `/api/books/${book?.id}`;
@@ -130,8 +139,14 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
           ...formData,
           mediaTypes: serializeMediaTypes(mediaTypes),
           subCategory: finalSubCategory,
+          ...(allowDuplicate && { allowDuplicate }),
         }),
       });
+
+      if (response.status === 409) {
+        setExisting((await response.json()).duplicate);
+        return;
+      }
 
       if (!response.ok) throw new Error('Failed to save book');
 
@@ -145,6 +160,11 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
     }
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    save();
+  };
+
   // Once the category or genre is chosen by hand, picking a search result leaves it alone.
   const categoryChosen = useRef(mode === 'edit');
 
@@ -153,6 +173,7 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     >
   ) => {
+    if (['title', 'author', 'isbn'].includes(e.target.name)) setExisting(null);
     if (['category', 'subCategory'].includes(e.target.name)) categoryChosen.current = true;
     const value = e.target.type === 'number' 
       ? (e.target.value === '' ? null : parseInt(e.target.value))
@@ -164,6 +185,7 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
   };
 
   const handleSelectBook = (bookInfo: BookInfo) => {
+    setExisting(null);
     setFormData((prev) => ({
       ...prev,
       title: bookInfo.title,
@@ -633,6 +655,27 @@ export function BookForm({ book, mode, prefill }: BookFormProps) {
               className={textareaClass}
             />
           </div>
+
+          {existing && (
+            <div
+              role="alert"
+              className="p-4 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100 space-y-3"
+            >
+              <p>
+                You already have <strong>{existing.title}</strong> by {existing.author} (
+                {STATUS_LABELS[existing.status]}). It hasn&apos;t been added again.
+              </p>
+              <div className="flex flex-wrap items-center gap-4">
+                {/* A new tab, so what's been typed here isn't lost. */}
+                <Link href={`/books/${existing.id}`} target="_blank" className="font-semibold underline">
+                  See that book
+                </Link>
+                <Button type="button" variant="outline" size="sm" disabled={loading} onClick={() => save(true)}>
+                  Add anyway
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex gap-3 pt-4 border-t border-gray-100">

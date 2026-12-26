@@ -2,6 +2,7 @@ import { BookInfo, getBookByISBN, searchOpenLibrary } from './open-library';
 import { searchGoogleBooks, searchGoogleBooksByISBN } from './google-books';
 import { plainText } from '@/lib/plain-text';
 import { BookCategory } from '@/lib/genre';
+import { authorsMatch, isUnknownAuthor, sameAuthor, splitTitle, subtitlesAgree } from '@/lib/book-match';
 
 /**
  * Unattended metadata lookup, used when nobody is there to pick the right
@@ -27,61 +28,6 @@ export interface BookMetadata {
 }
 
 const LOOKUP_TIMEOUT_MS = 8000;
-
-function words(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/['’‘`]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
-/** "The Pirates' Code" and "Pirates' Code" are the same book. */
-function mainTitle(value: string): string {
-  return words(value).replace(/^(the|a|an) (?=.)/, '');
-}
-
-function splitTitle(title: string, subtitle = ''): { main: string; subtitle: string } {
-  const cleaned = title.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
-  const colon = cleaned.indexOf(':');
-  if (colon === -1) return { main: mainTitle(cleaned), subtitle: words(subtitle) };
-  return { main: mainTitle(cleaned.slice(0, colon)), subtitle: words(cleaned.slice(colon + 1)) };
-}
-
-function isUnknownAuthor(author?: string | null): boolean {
-  return !author || ['', 'unknown', 'unknown author'].includes(words(author));
-}
-
-function sameAuthor(a: string, b: string): boolean {
-  const left = words(a);
-  const right = words(b);
-  if (left.replace(/ /g, '') === right.replace(/ /g, '')) return true;
-  const l = left.split(' ');
-  const r = right.split(' ');
-  // "J. Ronson" and "Jon Ronson": same surname, compatible first name.
-  const [first, other] = [l[0], r[0]];
-  const compatibleFirst =
-    first === other ||
-    ((first.length === 1 || other.length === 1) && first[0] === other[0]);
-  return l.length > 1 && r.length > 1 && l[l.length - 1] === r[r.length - 1] && compatibleFirst;
-}
-
-function authorsMatch(requested: string, candidate: string): boolean {
-  // Providers return one author; callers may send "A, B and C".
-  return requested
-    .split(/,|;|&|\band\b/i)
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .some((name) => sameAuthor(name, candidate));
-}
-
-/** Subtitles agree when either is absent or one contains the other. */
-function subtitlesAgree(a: string, b: string): boolean {
-  return !a || !b || a.startsWith(b) || b.startsWith(a);
-}
 
 /** Keep only results that are confidently the requested book. */
 export function matchingBooks(request: MetadataRequest, candidates: BookInfo[]): BookInfo[] {

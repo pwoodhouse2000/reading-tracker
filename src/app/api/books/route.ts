@@ -8,6 +8,8 @@ import { findBookMetadata } from '@/lib/services/book-metadata';
 import { Prisma } from '@prisma/client';
 import { readingToday } from '@/lib/reading-dates';
 import { categoryFromGenre } from '@/lib/genre';
+import { findDuplicate } from '@/lib/book-match';
+import { STATUS_LABELS } from '@/lib/constants';
 
 // GET /api/books - List all books with optional filters
 export async function GET(request: NextRequest) {
@@ -42,10 +44,32 @@ export async function POST(request: NextRequest) {
   if (authError) return authError;
   
   try {
-    const body = validateBook(await request.json(), true) as Prisma.BookUncheckedCreateInput;
+    const { allowDuplicate, ...input } = Object(await request.json());
+    const body = validateBook(input, true) as Prisma.BookUncheckedCreateInput;
     if (body.status === 'READING' && !body.dateStarted) body.dateStarted = readingToday();
     if (body.status === 'FINISHED' && !body.dateFinished) body.dateFinished = readingToday();
     validateProgress(body);
+
+    if (allowDuplicate !== true) {
+      const library = await prisma.book.findMany({
+        select: { id: true, title: true, author: true, isbn: true, status: true },
+      });
+      const duplicate = findDuplicate(body, library);
+      if (duplicate) {
+        const { id, title, author, status } = duplicate;
+        // Worded for agents such as Bookworm, which act on the message.
+        return NextResponse.json(
+          {
+            error:
+              `"${title}" by ${author} is already in the library (${STATUS_LABELS[status]}), so nothing was added. ` +
+              `To change it, send PATCH /api/books/${id}. ` +
+              `If this really is a different book, send it again with "allowDuplicate": true.`,
+            duplicate: { id, title, author, status },
+          },
+          { status: 409 }
+        );
+      }
+    }
 
     // Convert date strings to Date objects if provided
     let dateStarted = body.dateStarted;

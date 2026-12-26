@@ -1,12 +1,15 @@
 import { prisma } from '@/lib/prisma';
 import { searchBooks, parseBookTitle } from './book-api';
 import { categoryFromGenre } from '@/lib/genre';
+import { findDuplicate } from '@/lib/book-match';
 
 export interface SyncResult {
   synced: number;
   errors: string[];
   skipped: number;
   enriched: number;
+  /** Tasks not imported because the book is already in the library. */
+  duplicates: string[];
 }
 
 async function getTodoistPages(path: string, apiToken: string) {
@@ -63,9 +66,14 @@ export async function syncTodoistReadingList(
     errors: [],
     skipped: 0,
     enriched: 0,
+    duplicates: [],
   };
 
   try {
+    const library = await prisma.book.findMany({
+      select: { title: true, author: true, isbn: true },
+    });
+
     // Fetch tasks from the specified project using REST API directly
     const tasksArray = await getTodoistPages(`tasks?project_id=${encodeURIComponent(projectId)}`, apiToken);
 
@@ -104,23 +112,35 @@ export async function syncTodoistReadingList(
         // Determine priority from Todoist priority (reversed: 4 = high in Todoist)
         const priority = task.priority ? 5 - task.priority : undefined;
 
+        const found = {
+          title: bookInfo?.title || parsed.title,
+          author: bookInfo?.author || parsed.author || 'Unknown',
+          isbn: bookInfo?.isbn,
+        };
+        // Leave the task open, so a book that really is different isn't lost.
+        const duplicate = findDuplicate(found, library);
+        if (duplicate) {
+          result.duplicates.push(`${task.content} (you have "${duplicate.title}" by ${duplicate.author})`);
+          continue;
+        }
+
         // Create book entry with enriched data
         await prisma.book.create({
           data: {
-            title: bookInfo?.title || parsed.title,
-            author: bookInfo?.author || parsed.author || 'Unknown',
+            ...found,
             status: 'TO_READ',
             category,
             mediaTypes: 'PAPER', // Default, user can change later
             summary: bookInfo?.summary,
             coverImageUrl: bookInfo?.coverImageUrl,
-            isbn: bookInfo?.isbn,
             apiSource: bookInfo?.apiSource,
             priority,
             todoistTaskId: task.id,
             todoistSyncedAt: new Date(),
           },
         });
+
+        library.push({ ...found, isbn: found.isbn ?? null });
 
         // Track enrichment success
         if (bookInfo?.summary || bookInfo?.coverImageUrl) {

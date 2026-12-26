@@ -63,3 +63,12 @@ export function serializeMediaTypes(mediaTypes: string[]): string {
   if (!mediaTypes || mediaTypes.length === 0) return 'PAPER';
   return mediaTypes.join(',');
 }
+
+export const STATUS_LABELS = {
+  TO_READ: 'To Read',
+  NEXT_UP: 'Next Up',
+  READING: 'Reading',
+  PAUSED: 'Paused',
+  FINISHED: 'Finished',
+  DNF: 'Did not finish',
+} as const;

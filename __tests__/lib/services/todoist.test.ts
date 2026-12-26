@@ -10,6 +10,7 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     book: {
       findUnique: jest.fn(),
+      findMany: jest.fn().mockImplementation(async () => []),
       create: jest.fn(),
     },
     todoistSync: {
@@ -34,6 +35,7 @@ import {
 
 const mockBook = prisma.book as unknown as {
   findUnique: jest.Mock;
+  findMany: jest.Mock;
   create: jest.Mock;
 };
 const mockTodoistSync = prisma.todoistSync as unknown as {
@@ -108,6 +110,32 @@ describe('syncTodoistReadingList', () => {
     json: async () => tasks,
   });
 
+  it('leaves a task open when its book is already in the library', async () => {
+    mockFetch.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes('/close')
+          ? { ok: true }
+          : mockTasksResponse([task('t1', 'Dune (Frank Herbert)'), task('t2', 'Emma (Jane Austen)'), task('t3', 'Emma (Jane Austen)')])
+      )
+    );
+    mockBook.findUnique.mockResolvedValue(null);
+    mockBook.findMany.mockResolvedValueOnce([{ title: 'Dune', author: 'Frank Herbert', isbn: null }]);
+    mockSearchBooks.mockResolvedValue([]);
+    mockBook.create.mockResolvedValue({});
+    mockTodoistSync.create.mockResolvedValue({});
+
+    const result = await syncTodoistReadingList('token', 'proj1');
+
+    expect(result.synced).toBe(1);
+    expect(result.duplicates).toEqual([
+      'Dune (Frank Herbert) (you have "Dune" by Frank Herbert)',
+      'Emma (Jane Austen) (you have "Emma" by Jane Austen)',
+    ]);
+    const closed = mockFetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/close'));
+    expect(closed).toHaveLength(1);
+    expect(closed[0]).toContain('t2');
+  });
+
   it('syncs new tasks, enriches them, and closes them in Todoist', async () => {
     mockFetch.mockImplementation((url: string) => {
       if (url.includes('/tasks?project_id='))
@@ -131,7 +159,7 @@ describe('syncTodoistReadingList', () => {
 
     const result = await syncTodoistReadingList('token', 'proj1');
 
-    expect(result).toEqual({ synced: 1, errors: [], skipped: 0, enriched: 1 });
+    expect(result).toEqual({ synced: 1, errors: [], skipped: 0, enriched: 1, duplicates: [] });
     expect(mockBook.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         title: 'Dune',
